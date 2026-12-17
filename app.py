@@ -99,6 +99,7 @@ app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(minutes=30)
 app.config["SESSION_REFRESH_EACH_REQUEST"] = True
 
 app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SECURE"] = os.environ.get("VERCEL") == "1"
 
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
@@ -139,7 +140,13 @@ def db_settings():
 
 def get_db():
     if "db" not in g:
-        g.db = psycopg2.connect(**db_settings())
+        database_url = os.environ.get("DATABASE_URL")
+        if database_url:
+            g.db = psycopg2.connect(database_url, sslmode="require", connect_timeout=10)
+        elif os.environ.get("VERCEL") == "1":
+            raise RuntimeError("DATABASE_URL must be configured on Vercel.")
+        else:
+            g.db = psycopg2.connect(**db_settings())
     return g.db
 
 
