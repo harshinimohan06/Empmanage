@@ -34,7 +34,7 @@ A role-based HR and workforce management web application built with Python, Flas
 - Authentication/security: Werkzeug password hashing, Flask sessions, Flask-WTF CSRF protection, Flask-Limiter.
 - Files and reports: Pillow, filetype, ReportLab and Excel export support (verify the installed Excel library against the current source).
 - Development: VS Code, pgAdmin, Git/GitHub.
-- Planned hosting: Vercel and a separate Neon PostgreSQL database for a personal demo.
+- Hosting: Vercel with a separate Neon PostgreSQL database for a personal demo.
 
 ## Architecture
 
@@ -252,7 +252,7 @@ The user has confirmed the core October demo lifecycle through PDF/Excel/CSV dow
 - Keep the optional AI service disabled for sensitive data unless explicitly authorized; its rephrasing path can send factual employee/project information externally. The legacy assistant salary total may differ from the new payroll records.
 - Maintain schema migrations, verified backups, retention rules and sanitized demonstration data.
 - For online hosting, use a new cloud database with schema and minimal seeds, separate from local PostgreSQL. Configure cloud credentials only in the hosting environment. Do not share public writable Admin credentials or allow unrelated organizations to share sensitive data.
-- Vercel/Neon deployment is planned. Confirm current plan terms, quotas, dependencies, file storage, upload size and function execution constraints before publishing. A commercial multi-organization service requires tenant isolation and appropriate hosting/security controls.
+- The Vercel/Neon demo is deployed. Confirm current plan terms, quotas, dependencies, file storage, upload size and function execution constraints before broader use. A commercial multi-organization service requires tenant isolation and appropriate hosting/security controls.
 
 Suggested `.gitignore` entries:
 
