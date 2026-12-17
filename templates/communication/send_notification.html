@@ -1,0 +1,359 @@
+{% extends "base.html" %}
+
+{% block title %}
+Send Notification | EmpManage
+{% endblock %}
+
+{% block content %}
+
+<section class="page-header">
+
+    <h1>Send Notification</h1>
+
+    <p>
+        Communicate important updates to your workforce.
+    </p>
+
+</section>
+
+{% include "partials/errors.html" %}
+
+
+<!-- COMPOSE NOTIFICATION -->
+
+<section class="dashboard-card manager-role-card">
+
+    <h2>
+
+        <i class="fa-solid fa-bell"></i>
+
+        Compose Notification
+
+    </h2>
+
+    <p class="manager-role-description">
+
+        Send a notification directly to an employee or manager.
+
+    </p>
+
+
+    <form method="POST"
+          id="sendNotificationForm"
+          action="{{ url_for('send_notification') }}">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+
+        <!-- RECIPIENT -->
+
+        <div class="role-form-group">
+
+            <label for="notificationRecipient">
+
+                Select Recipient
+
+            </label>
+
+            <select id="notificationRecipient"
+                    name="recipient_id"
+                    required>
+
+                <option value="">
+
+                    Choose a recipient
+
+                </option>
+
+                {% for recipient in recipients %}
+
+                <option value="{{ recipient[0] }}"
+
+                    {% if form_data.get('recipient_id')
+                          == recipient[0]|string %}
+                        selected
+                    {% endif %}>
+
+                    {{ recipient[1] }}
+
+                    ({{ recipient[2] }}) —
+
+                    {{ recipient[3] | title }}
+
+                </option>
+
+                {% endfor %}
+
+            </select>
+
+        </div>
+
+
+        <!-- CATEGORY -->
+
+        <div class="role-form-group">
+
+            <label for="notificationType">
+
+                Notification Category
+
+            </label>
+
+            <select id="notificationType"
+                    name="notification_type"
+                    required>
+
+                {% for value, label in [
+                    ('general', 'General Notification'),
+                    ('welcome', 'Welcome Message'),
+                    ('orientation', 'Orientation Update'),
+                    ('reminder', 'Reminder'),
+                    ('announcement', 'Announcement')
+                ] %}
+
+                <option value="{{ value }}"
+
+                    {% if form_data.get('notification_type')
+                          == value %}
+                        selected
+                    {% endif %}>
+
+                    {{ label }}
+
+                </option>
+
+                {% endfor %}
+
+            </select>
+
+        </div>
+
+
+        <!-- TITLE -->
+
+        <div class="role-form-group">
+
+            <label for="notificationTitle">
+
+                Notification Title
+
+            </label>
+
+            <input type="text"
+                   name="title"
+                   id="notificationTitle"
+                   maxlength="150"
+                   placeholder="Enter notification title"
+                   value="{{ form_data.get('title', '') }}"
+                   required>
+
+        </div>
+
+
+        <!-- MESSAGE -->
+
+        <div class="role-form-group">
+
+            <label for="notificationMessage">
+
+                Message
+
+            </label>
+
+            <textarea id="notificationMessage"
+                      name="message"
+                      rows="6"
+                      maxlength="3000"
+                      placeholder="Write your notification here..."
+                      required>{{ form_data.get('message', '') }}</textarea>
+
+            <div class="notification-character-count">
+
+                <span id="messageCharacterCount">0</span>
+
+                / 3000 characters
+
+            </div>
+
+        </div>
+
+
+        <!-- INFORMATION -->
+
+        <div class="manager-role-warning">
+
+            <i class="fa-solid fa-circle-info"></i>
+
+            This notification will appear in the selected
+            recipient's account.
+
+            Avoid including confidential personal information.
+
+        </div>
+
+
+        <button type="submit"
+                class="manager-promote-btn"
+                {% if not recipients %}disabled{% endif %}>
+
+            <i class="fa-solid fa-paper-plane"></i>
+
+            Send Notification
+
+        </button>
+
+    </form>
+
+</section>
+
+
+<!-- SENT NOTIFICATIONS -->
+
+<section class="dashboard-card manager-role-card">
+
+    <div class="team-table-heading">
+
+        <h2>
+
+            <i class="fa-solid fa-clock-rotate-left"></i>
+
+            Sent Notifications
+
+        </h2>
+
+        <input type="search"
+               id="sentNotificationSearch"
+               placeholder="Search sent notifications...">
+
+    </div>
+
+
+    <div class="manager-table-scroll">
+
+        <table class="manager-role-table">
+
+            <thead>
+
+                <tr>
+
+                    <th>Recipient</th>
+
+                    <th>Title</th>
+
+                    <th>Category</th>
+
+                    <th>Sent On</th>
+
+                    <th>Status</th>
+
+                    <th>Message</th>
+
+                </tr>
+
+            </thead>
+
+
+            <tbody id="sentNotificationRows">
+
+                {% for notification in sent_notifications %}
+
+                <tr>
+
+                    <td>{{ notification[1] }}</td>
+
+                    <td>{{ notification[2] }}</td>
+
+                    <td>
+
+                        {{ notification[4] | title }}
+
+                    </td>
+
+                    <td>
+
+                        {{ notification[5].strftime(
+                            '%d %b %Y, %I:%M %p'
+                        ) }}
+
+                    </td>
+
+                    <td>
+
+                        {% if notification[6] %}
+
+                        <span class="notification-status-read">
+
+                            <i class="fa-solid fa-check-double"></i>
+
+                            Read
+
+                        </span>
+
+                        {% else %}
+
+                        <span class="notification-status-unread">
+
+                            <i class="fa-solid fa-check"></i>
+
+                            Unread
+
+                        </span>
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+
+                        <details class="sent-message-details">
+
+                            <summary>View Message</summary>
+
+                            <p>{{ notification[3] }}</p>
+
+                        </details>
+
+                    </td>
+
+                </tr>
+
+                {% else %}
+
+                <tr>
+
+                    <td colspan="6"
+                        class="manager-empty-state">
+
+                        No notifications sent yet.
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <p class="sent-notifications-footer">
+
+        Showing latest 50 sent notifications.
+
+    </p>
+
+</section>
+
+{% endblock %}
+
+
+{% block scripts %}
+
+<script src="{{ url_for('static', filename='js/send-notification.js') }}"
+        defer></script>
+
+{% endblock %}

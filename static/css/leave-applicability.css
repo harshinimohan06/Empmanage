@@ -1,0 +1,316 @@
+/* =====================================
+   SEARCHABLE MULTI-SELECT DROPDOWN
+===================================== */
+
+#leaveTypeForm .leave-policy-selection {
+    width: 100% !important;
+    min-width: 0 !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-sizing: border-box;
+    overflow: visible !important;
+}
+
+#leaveTypeForm .leave-policy-selection legend {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 10px;
+    color: #334155;
+}
+
+/* Search container */
+
+#leaveTypeForm .leave-group-picker {
+    position: relative;
+    width: 100%;
+}
+
+/* Search input */
+
+#leaveTypeForm .leave-group-picker input[type="search"] {
+    width: 100% !important;
+    height: 45px;
+    padding: 12px 15px !important;
+    margin: 0 !important;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    background: white;
+    box-sizing: border-box;
+}
+
+#leaveTypeForm .leave-group-picker input[type="search"]:focus {
+    outline: none;
+    border-color: #ea580c;
+}
+
+/* Dropdown options */
+
+#leaveTypeForm .leave-group-picker .leave-choice-list {
+    display: none !important;
+    position: absolute;
+    top: calc(100% + 5px);
+    left: 0;
+    right: 0;
+    z-index: 100;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+    padding: 6px !important;
+    margin: 0 !important;
+    max-height: 240px;
+    overflow-y: auto;
+}
+
+/* Open when searching or selecting */
+
+#leaveTypeForm .leave-group-picker:focus-within
+.leave-choice-list {
+    display: flex !important;
+    flex-direction: column;
+    gap: 4px;
+}
+
+/* Individual options */
+
+#leaveTypeForm .leave-group-picker
+label.leave-choice-item {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 10px;
+    padding: 10px !important;
+    margin: 0 !important;
+    width: 100% !important;
+    min-height: 38px;
+    border: none !important;
+    border-radius: 6px;
+    text-align: left !important;
+    box-sizing: border-box;
+    cursor: pointer;
+}
+
+/* Checkbox */
+
+#leaveTypeForm .leave-group-picker
+input[type="checkbox"] {
+    width: 16px !important;
+    height: 16px !important;
+    min-width: 16px !important;
+    max-width: 16px !important;
+    flex: 0 0 16px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    float: none !important;
+    position: static !important;
+    accent-color: #ea580c;
+}
+
+/* Option names */
+
+#leaveTypeForm .leave-group-picker
+.leave-choice-item span {
+    flex: 1;
+    min-width: 0;
+    width: auto !important;
+    font-size: 13px;
+    line-height: 1.5;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+#leaveTypeForm .leave-group-picker
+.leave-choice-item:hover,
+
+#leaveTypeForm .leave-group-picker
+.leave-choice-item:has(input:checked) {
+    background: #fff3e8;
+}
+
+/* Selected items */
+
+#leaveTypeForm .leave-selected-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+#leaveTypeForm .leave-selected-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: #fff1e5;
+    border: 1px solid #fed7aa;
+    color: #c2410c;
+    font-size: 12px;
+}
+
+#leaveTypeForm .leave-selected-chip button {
+    background: transparent !important;
+    color: #c2410c !important;
+    border: none !important;
+    width: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+/* Preserve existing filtering */
+
+#leaveTypeForm .leave-choice-item[hidden],
+#leaveTypeForm .leave-policy-selection[hidden] {
+    display: none !important;
+}
+/* Employee exception layout */
+
+#leaveTypeForm .leave-wizard-panel[hidden] {
+    display: none !important;
+}
+
+#leaveEmployeeExceptions {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+#leaveEmployeeExceptions .leave-exception-row {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr 2fr auto;
+    align-items: end;
+    gap: 15px;
+    padding: 18px;
+    margin: 10px 0;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+}
+
+#leaveEmployeeExceptions .leave-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+#leaveEmployeeExceptions select,
+#leaveEmployeeExceptions textarea {
+    width: 100% !important;
+    margin: 0 !important;
+    box-sizing: border-box;
+}
+
+#leaveEmployeeExceptions .leave-remove-exception {
+    width: auto !important;
+    margin: 0 !important;
+    padding: 10px 15px !important;
+    background: #fef2f2;
+    color: #dc2626;
+    border: 1px solid #fecaca;
+}
+
+#leaveTypeForm #addLeaveException:not([hidden]) {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 8px;
+    width: auto !important;
+    margin: 15px 0 !important;
+    padding: 10px 16px !important;
+    background: #fff7ed;
+    color: #ea580c;
+    border: 1px solid #fed7aa;
+    border-radius: 7px;
+}
+
+@media (max-width: 1000px) {
+    #leaveEmployeeExceptions .leave-exception-row {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    #leaveEmployeeExceptions .leave-exception-row {
+        grid-template-columns: 1fr;
+    }
+}
+/* Searchable dropdown trigger */
+
+#leaveTypeForm .leave-dropdown-trigger {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    width: 100% !important;
+    padding: 13px 16px !important;
+    margin: 0 !important;
+    background: white !important;
+    color: #334155 !important;
+    border: 1px solid #d1d5db !important;
+    border-radius: 8px;
+    box-shadow: none !important;
+    text-align: left;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+#leaveTypeForm .leave-dropdown-trigger::after {
+    content: "▾";
+    margin-left: 12px;
+}
+
+/* Hide search and options initially */
+
+#leaveTypeForm .leave-group-picker input[type="search"],
+#leaveTypeForm .leave-group-picker .leave-choice-list {
+    display: none !important;
+}
+
+/* Open dropdown */
+
+#leaveTypeForm .leave-group-picker.dropdown-open
+input[type="search"] {
+    display: block !important;
+    margin-top: 8px !important;
+}
+
+#leaveTypeForm .leave-group-picker.dropdown-open
+.leave-choice-list {
+    display: flex !important;
+    flex-direction: column;
+    position: static !important;
+    max-height: 220px;
+    overflow-y: auto;
+    margin-top: 6px !important;
+    padding: 6px !important;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+}
+
+/* Checkbox alignment */
+
+#leaveTypeForm .leave-group-picker label.leave-choice-item {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 10px;
+}
+
+#leaveTypeForm .leave-group-picker input[type="checkbox"] {
+    width: 16px !important;
+    height: 16px !important;
+    flex: 0 0 16px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    accent-color: #ea580c;
+}
+
+#leaveTypeForm .leave-choice-item[hidden],
+#leaveTypeForm .leave-policy-selection[hidden] {
+    display: none !important;
+}

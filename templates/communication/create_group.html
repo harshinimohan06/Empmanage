@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+
+{% block title %}
+Create Group | EmpManage
+{% endblock %}
+
+{% block content %}
+
+<section class="page-header">
+
+    <h1>Create New Group</h1>
+
+    <p>Bring your team together in one workspace.</p>
+
+</section>
+
+<a href="{{ url_for('messages_page') }}"
+   class="group-back-link">
+
+    <i class="fa-solid fa-arrow-left"></i>
+    Back to Messages
+
+</a>
+
+<div class="group-create-card">
+
+    <div class="group-create-header">
+
+        <div class="group-create-avatar">
+
+            <i class="fa-solid fa-users"></i>
+
+        </div>
+
+        <div>
+
+            <h2>Group Information</h2>
+
+            <p>Create a space for team communication.</p>
+
+        </div>
+
+    </div>
+
+    {% if errors %}
+
+        <div class="group-form-errors">
+
+            {% for error in errors %}
+
+                <p>{{ error }}</p>
+
+            {% endfor %}
+
+        </div>
+
+    {% endif %}
+
+    <form method="POST" id="createGroupForm">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <div class="group-form-field">
+
+            <label for="groupName">
+                Group Name *
+            </label>
+
+            <input type="text"
+                   id="groupName"
+                   name="group_name"
+                   maxlength="100"
+                   value="{{ group_name }}"
+                   placeholder="e.g. IT Development Team"
+                   required>
+
+        </div>
+
+        <div class="group-form-field">
+
+            <label for="groupDescription">
+                Description (Optional)
+            </label>
+
+            <textarea id="groupDescription"
+                      name="description"
+                      maxlength="500"
+                      rows="3"
+                      placeholder="Describe your group's purpose...">{{ description }}</textarea>
+
+        </div>
+
+        <div class="group-members-header">
+
+            <h3>Select Members</h3>
+
+            <span id="groupSelectedCount">
+                0 selected
+            </span>
+
+        </div>
+
+        <div class="group-form-field">
+
+            <input type="search"
+                   id="groupMemberSearch"
+                   aria-label="Search members"
+                   placeholder="Search by name, username or role...">
+
+        </div>
+
+        <div class="group-member-list">
+
+            {% for member in eligible_members %}
+
+                <label class="group-member-option">
+
+                    <span class="group-member-avatar">
+
+                        {{ member[1][:1] | upper }}
+
+                    </span>
+
+                    <span class="group-member-info">
+
+                        <strong>{{ member[1] }}</strong>
+
+                        <small>
+                            {{ member[2] }} ·
+                            {{ member[3] | title }}
+                        </small>
+
+                    </span>
+
+                    <input type="checkbox"
+                           name="member_ids"
+                           value="{{ member[0] }}"
+                           {% if member[0]|string in selected_ids %}
+                           checked
+                           {% endif %}>
+
+                </label>
+
+            {% else %}
+
+                <p>No eligible members available.</p>
+
+            {% endfor %}
+
+            <p id="groupNoResults" hidden>
+                No matching members found.
+            </p>
+
+        </div>
+
+        <div class="group-owner-note">
+
+            <i class="fa-solid fa-circle-info"></i>
+
+            You will automatically become the group owner.
+
+        </div>
+
+        <button type="submit"
+                class="group-create-btn"
+                id="createGroupButton">
+
+            <i class="fa-solid fa-users"></i>
+
+            Create Group
+
+        </button>
+
+    </form>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script src="{{ url_for(
+    'static',
+    filename='js/create-group.js'
+) }}" defer></script>
+
+{% endblock %}

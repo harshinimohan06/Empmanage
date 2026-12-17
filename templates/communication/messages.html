@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Messages | EmpManage{% endblock %}
+{% block content %}
+<section class="page-header">
+    <h1>Messages</h1>
+    <p>Connect and communicate with your organization.</p>
+    {% if g.current_user["role"] in ("admin", "hr", "manager") %}
+
+    <a href="{{ url_for('create_chat_group') }}"
+       class="create-group-link">
+
+        <i class="fa-solid fa-users"></i>
+
+        Create Group
+
+    </a>
+
+{% endif %}
+
+</section>
+<div id="messagingWorkspace" class="messaging-workspace" data-csrf-token="{{ csrf_token() }}">
+    <aside class="chat-contacts-panel">
+        <div class="chat-contacts-header">
+            <h2><i class="fa-solid fa-comments"></i> Contacts</h2>
+            <input type="search" id="chatContactSearch" placeholder="Search contacts..." aria-label="Search contacts">
+        </div>
+        <div class="chat-contact-list">
+            {% for contact in contacts %}
+            {% set preview = previews.get(contact[0]|string, {}) %}
+            {% set count = unread_counts.get(contact[0]|string, 0) %}
+            <button type="button" class="chat-contact{% if count %} chat-contact-has-unread{% endif %}"
+                    data-id="{{ contact[0] }}" data-name="{{ contact[1] }}" data-role="{{ contact[3]|title }}"
+                    data-url="{{ url_for('message_conversation', contact_id=contact[0]) }}"
+                    data-upload-url="{{ url_for('upload_message_attachment', contact_id=contact[0]) }}">
+                <span class="chat-contact-avatar">{{ contact[1][:1]|upper }}</span>
+                <span class="chat-contact-info">
+                    <strong>{{ contact[1] }}</strong>
+                    <small>{{ contact[2] }} · {{ contact[3]|title }}</small>
+                    <span class="chat-contact-preview">{% if preview %}{% if preview.mine %}You: {% endif %}{{ preview.message }}{% else %}No messages yet{% endif %}</span>
+                </span>
+                <span class="chat-contact-side">
+                    <time class="chat-contact-time" datetime="{{ preview.get('sent_at', '') }}" {% if not preview %}hidden{% endif %}>{{ preview.get('time_label', '') }}</time>
+                    <span class="chat-contact-unread" {% if count == 0 %}hidden{% endif %}>{{ '99+' if count > 99 else count }}</span>
+                </span>
+            </button>
+            {% else %}
+            <p class="chat-no-contacts">No available contacts.</p>
+            {% endfor %}
+        </div>
+    </aside>
+    <section class="chat-conversation-panel">
+        <div class="chat-welcome" id="chatWelcome">
+            <i class="fa-solid fa-comments"></i>
+            <h2>EmpManage Messages</h2>
+            <p>Select a contact to start a conversation.</p>
+        </div>
+        <div id="activeConversation" class="active-conversation" hidden>
+            <header class="chat-header">
+                <div class="chat-contact-avatar" id="activeChatAvatar"></div>
+                <div class="chat-header-info"><h3 id="activeChatName"></h3><small id="activeChatRole"></small></div>
+                <button type="button" id="refreshChat" class="chat-refresh-btn" title="Refresh conversation" aria-label="Refresh conversation"><i class="fa-solid fa-rotate"></i></button>
+            </header>
+            <div id="chatError" class="chat-error" role="alert" hidden></div>
+            <div class="chat-message-list" id="chatMessageList" role="log" aria-live="polite"></div>
+            <!-- Selected file preview, shown before uploading -->
+            <div id="selectedAttachmentPreview" class="selected-attachment-preview" hidden>
+                <img id="selectedAttachmentImage" class="selected-attachment-image" alt="Selected image preview" hidden>
+                <i id="selectedAttachmentIcon" class="fa-solid fa-file selected-attachment-icon"></i>
+                <div class="selected-attachment-info">
+                    <strong id="selectedAttachmentName"></strong>
+                    <small id="selectedAttachmentSize"></small>
+                    <span>Ready to send</span>
+                </div>
+                <button type="button" id="removeSelectedAttachment" class="remove-attachment-btn" title="Remove attachment" aria-label="Remove attachment"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="chatMessageForm" class="chat-message-form" enctype="multipart/form-data" method="post">
+                <input type="file" id="chatFileInput" accept=".pdf,.docx,.xlsx,.png,.jpg,.jpeg" hidden>
+                <button type="button" id="chatAttachButton" class="chat-attach-btn" title="Attach a file" aria-label="Attach a file"><i class="fa-solid fa-paperclip"></i></button>
+                <textarea id="chatMessageInput" rows="1" maxlength="5000" placeholder="Type a message..." aria-label="Message"></textarea>
+                <button type="submit" id="chatSendButton" class="chat-send-btn" aria-label="Send message"><i class="fa-solid fa-paper-plane"></i></button>
+            </form>
+        </div>
+    </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/messages.js') }}" defer></script>
+{% endblock %}

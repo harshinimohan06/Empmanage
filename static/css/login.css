@@ -1,0 +1,275 @@
+/* Global styling */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    --primary: #ef6508;
+    --dark: #10232b;
+    --white: #ffffff;
+    --muted: #849094;
+}
+
+body {
+    font-family: 'Poppins', sans-serif;
+    background: var(--white);
+    color: var(--dark);
+}
+
+/* Split screen layout */
+
+.login-container {
+    display: flex;
+    min-height: 100vh;
+}
+
+/* Left section */
+
+.login-section {
+    width: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    padding: 100px 40px 60px;
+}
+
+.brand {
+    position: absolute;
+    top: 35px;
+    left: 45px;
+    font-size: 22px;
+    font-weight: 600;
+}
+
+.brand i {
+    color: var(--primary);
+    margin-right: 6px;
+}
+
+.login-content {
+    width: 100%;
+    max-width: 380px;
+}
+
+.welcome {
+    color: var(--muted);
+    font-size: 15px;
+    margin-bottom: 5px;
+}
+
+.login-content h1 {
+    font-size: 27px;
+    font-weight: 600;
+    margin-bottom: 15px;
+}
+
+.description {
+    font-size: 14px;
+    line-height: 1.8;
+    color: #536168;
+    margin-bottom: 40px;
+}
+
+/* Input fields */
+
+.input-group {
+    display: flex;
+    align-items: center;
+    border: 1.5px solid #849094;
+    border-radius: 30px;
+    padding: 0 18px;
+    margin-bottom: 20px;
+    height: 50px;
+    transition: 0.2s;
+}
+
+.input-group:focus-within {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(239, 101, 8, 0.1);
+}
+
+.input-group > i {
+    color: #536b70;
+    font-size: 16px;
+}
+
+.input-group input {
+    width: 100%;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    padding: 12px;
+    font-family: inherit;
+    font-size: 14px;
+}
+
+.toggle-password {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #64748b;
+    font-size: 15px;
+}
+
+/* Login button */
+
+.login-btn {
+    width: 100%;
+    height: 50px;
+    background: var(--primary);
+    color: white;
+    border: none;
+    border-radius: 30px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    margin-top: 15px;
+    transition: 0.3s;
+}
+
+.login-btn:hover {
+    background: #d95400;
+    transform: translateY(-2px);
+}
+
+.login-btn:active {
+    transform: translateY(0);
+}
+
+.footer {
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 25px;
+}
+
+/* Error message */
+
+.error-message {
+    background: #fff1f2;
+    color: #be123c;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin-bottom: 20px;
+}
+
+/* Right section */
+
+.branding-section {
+    width: 50%;
+    background: var(--dark);
+    color: white;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 60px;
+}
+
+.branding-content {
+    max-width: 500px;
+    position: relative;
+    z-index: 2;
+}
+
+.branding-content h2 {
+    font-size: clamp(32px, 3.5vw, 48px);
+    font-weight: 500;
+    line-height: 1.4;
+    margin-bottom: 25px;
+}
+
+.branding-content h2 span {
+    color: var(--primary);
+}
+
+.branding-content p {
+    color: #c0cdd1;
+    font-size: 15px;
+    line-height: 1.9;
+}
+
+/* Decorative circles */
+
+.circle-group {
+    display: flex;
+    position: absolute;
+    pointer-events: none;
+}
+
+.circle-group span {
+    width: 110px;
+    height: 110px;
+    border-radius: 50%;
+    background: var(--primary);
+    margin-right: -55px;
+}
+
+.circle-group span:nth-child(1) {
+    z-index: 3;
+}
+
+.circle-group span:nth-child(2) {
+    opacity: 0.65;
+    z-index: 2;
+}
+
+.circle-group span:nth-child(3) {
+    opacity: 0.3;
+    z-index: 1;
+}
+
+.top-circles {
+    top: 35px;
+    right: 0;
+}
+
+.bottom-circles {
+    bottom: 45px;
+    left: 45px;
+}
+
+/* Decorative background outline */
+
+.branding-section::before {
+    content: "";
+    position: absolute;
+    width: 85%;
+    height: 70%;
+    top: -5%;
+    right: -12%;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 150px;
+}
+
+/* Responsive design */
+
+@media screen and (max-width: 768px) {
+
+    .branding-section {
+        display: none;
+    }
+
+    .login-section {
+        width: 100%;
+        min-height: 100vh;
+        padding: 100px 25px 40px;
+    }
+
+    .brand {
+        top: 30px;
+        left: 25px;
+    }
+
+    .login-content h1 {
+        font-size: 24px;
+    }
+}

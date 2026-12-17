@@ -1,0 +1,330 @@
+{% extends "base.html" %}
+
+{% block title %}
+Files | EmpManage
+{% endblock %}
+
+{% block content %}
+<div class="emp-files-page">
+
+<section class="files-page-header">
+    {% if selected_file_id %}
+
+    <div class="shared-file-filter-notice">
+
+        <div>
+
+            <i class="fa-solid fa-circle-info"></i>
+
+            Viewing a specific shared file.
+
+        </div>
+
+        <a href="{{ url_for('files_page') }}">
+
+            <i class="fa-solid fa-arrow-left"></i>
+
+            Back to All Files
+
+        </a>
+
+    </div>
+
+{% endif %}
+
+    <div class="files-heading">
+
+        <h1>Files</h1>
+
+        <p>
+            Share and access organizational documents.
+        </p>
+
+    </div>
+
+    <a href="{{ url_for('share_file') }}"
+       class="files-share-btn">
+
+        <i class="fa-solid fa-cloud-arrow-up"></i>
+
+        Share File
+
+    </a>
+
+</section>
+
+
+<!-- FILE STATISTICS -->
+
+<div class="file-stat-grid">
+
+    <div class="file-stat-card">
+
+        <i class="fa-solid fa-folder-open"></i>
+
+        <span>All Files</span>
+
+        <h2>{{ stats[0] }}</h2>
+
+    </div>
+
+
+    <div class="file-stat-card">
+
+        <i class="fa-solid fa-download"></i>
+
+        <span>Received Files</span>
+
+        <h2>{{ stats[1] }}</h2>
+
+    </div>
+
+
+    <div class="file-stat-card">
+
+        <i class="fa-solid fa-upload"></i>
+
+        <span>Sent Files</span>
+
+        <h2>{{ stats[2] }}</h2>
+
+    </div>
+
+</div>
+
+
+<!-- FILE WORKSPACE -->
+
+<section class="files-workspace">
+
+
+    <!-- FILTERS -->
+
+    <div class="files-toolbar">
+
+        <div class="file-tabs">
+
+            {% for value, label in [
+                ('all', 'All Files'),
+                ('received', 'Received'),
+                ('sent', 'Sent')
+            ] %}
+
+                <a href="{{ url_for(
+                    'files_page',
+                    status=value,
+                    q=search
+                ) }}"
+                   class="file-tab
+                   {{ 'active' if status == value else '' }}">
+
+                    {{ label }}
+
+                </a>
+
+            {% endfor %}
+
+        </div>
+
+
+        <!-- FILE SEARCH -->
+
+        <form method="GET"
+              action="{{ url_for('files_page') }}"
+              class="file-search-form">
+
+            <input type="hidden"
+                   name="status"
+                   value="{{ status }}">
+
+            <input type="search"
+                   name="q"
+                   value="{{ search }}"
+                   placeholder="Search files..."
+                   aria-label="Search files">
+
+            <button type="submit"
+                    aria-label="Search">
+
+                <i class="fa-solid fa-magnifying-glass"></i>
+
+            </button>
+
+        </form>
+
+    </div>
+
+
+    <!-- FILE LIST -->
+
+    <div class="shared-files-list">
+
+        {% for file in files %}
+
+            {% set ext = file[1].rsplit('.', 1)[-1]|lower %}
+
+            <div class="shared-file-row">
+
+
+                <!-- FILE ICON -->
+
+                {% if ext == 'pdf' %}
+
+                    <div class="shared-file-icon file-type-pdf">
+
+                        <i class="fa-solid fa-file-pdf"></i>
+
+                    </div>
+
+                {% elif ext == 'docx' %}
+
+                    <div class="shared-file-icon file-type-word">
+
+                        <i class="fa-solid fa-file-word"></i>
+
+                    </div>
+
+                {% elif ext == 'xlsx' %}
+
+                    <div class="shared-file-icon file-type-excel">
+
+                        <i class="fa-solid fa-file-excel"></i>
+
+                    </div>
+
+                {% elif ext in ['png', 'jpg', 'jpeg'] %}
+
+                    <div class="shared-file-icon file-type-image">
+
+                        <i class="fa-solid fa-file-image"></i>
+
+                    </div>
+
+                {% else %}
+
+                    <div class="shared-file-icon">
+
+                        <i class="fa-solid fa-file"></i>
+
+                    </div>
+
+                {% endif %}
+
+
+                <!-- FILE INFORMATION -->
+
+                <div class="shared-file-info">
+
+                    <strong>{{ file[1] }}</strong>
+
+                    {% if file[2] >= 1048576 %}
+
+                        <small>
+                            {{ "%.2f"|format(file[2] / 1048576) }}
+                            MB
+                        </small>
+
+                    {% else %}
+
+                        <small>
+                            {{ "%.1f"|format(file[2] / 1024) }}
+                            KB
+                        </small>
+
+                    {% endif %}
+
+                    {% if file[3] %}
+
+                        <p>{{ file[3] }}</p>
+
+                    {% endif %}
+
+                    <small>
+
+                        Shared by
+                        {{ 'You' if file[6] else file[5] }}
+
+                    </small>
+
+                    {% if file[6] %}
+
+                        <small>
+
+                            Shared with {{ file[7] }}
+                            recipient(s)
+
+                        </small>
+
+                    {% endif %}
+
+                </div>
+
+
+                <!-- FILE DATE -->
+
+                <div class="shared-file-date">
+
+                    {{ file[4].strftime('%d %b %Y') }}
+
+                </div>
+
+
+                <!-- FILE STATUS -->
+
+                <span class="shared-file-status
+                    {{ 'file-sent' if file[6] else 'file-received' }}">
+
+                    {{ 'Sent' if file[6] else 'Received' }}
+
+                </span>
+
+
+                <!-- DOWNLOAD -->
+
+                <a href="{{ url_for(
+                    'download_shared_file',
+                    file_id=file[0]
+                ) }}"
+                   class="shared-file-download"
+                   title="Download file"
+                   aria-label="Download {{ file[1] }}">
+
+                    <i class="fa-solid fa-download"></i>
+
+                </a>
+
+            </div>
+
+        {% else %}
+
+            <div class="files-empty-state">
+
+                <i class="fa-solid fa-folder-open"></i>
+
+                <h3>No files found</h3>
+
+                <p>
+
+                    {% if search %}
+
+                        No files match your search.
+
+                    {% else %}
+
+                        Your shared documents will appear here.
+
+                    {% endif %}
+
+                </p>
+
+            </div>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+</div>
+
+{% endblock %}

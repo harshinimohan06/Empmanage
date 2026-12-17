@@ -1,0 +1,297 @@
+{% extends "base.html" %}
+
+{% block title %}
+Share File | EmpManage
+{% endblock %}
+
+{% block content %}
+
+<section class="page-header">
+
+    <h1>Share File</h1>
+
+    <p>Share documents securely with your organization.</p>
+
+</section>
+
+<a href="{{ url_for('files_page') }}"
+   class="group-back-link">
+
+    <i class="fa-solid fa-arrow-left"></i>
+    Back to Files
+
+</a>
+
+
+<div class="group-create-card">
+
+    <div class="group-create-header">
+
+        <div class="group-create-avatar">
+
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+
+        </div>
+
+        <div>
+
+            <h2>File Information</h2>
+
+            <p>Upload once and share with multiple people.</p>
+
+        </div>
+
+    </div>
+
+
+    {% if errors %}
+
+        <div class="group-form-errors">
+
+            {% for error in errors %}
+
+                <p>{{ error }}</p>
+
+            {% endfor %}
+
+        </div>
+
+    {% endif %}
+
+
+    <form method="POST"
+          enctype="multipart/form-data"
+          id="shareFileForm">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+
+        <!-- FILE UPLOAD -->
+
+        <label for="sharedFileInput"
+               class="shared-upload-zone">
+
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+
+            <strong id="sharedSelectedFilename">
+                Choose a file
+            </strong>
+
+            <small>
+                PDF, DOCX, XLSX, PNG, JPG, JPEG
+            </small>
+
+            <small>Maximum size: 5 MB</small>
+
+        </label>
+
+        <input type="file"
+               id="sharedFileInput"
+               name="file"
+               accept=".pdf,.docx,.xlsx,.png,.jpg,.jpeg"
+               class="shared-file-input"
+               required>
+
+        <p id="sharedFileError"
+           class="shared-upload-error"
+           hidden></p>
+
+
+        <!-- DESCRIPTION -->
+
+        <div class="group-form-field">
+
+            <label for="fileDescription">
+                Description (Optional)
+            </label>
+
+            <textarea id="fileDescription"
+                      name="description"
+                      maxlength="1000"
+                      rows="3"
+                      placeholder="Describe this document...">{{ description }}</textarea>
+
+        </div>
+
+
+        <!-- SHARING OPTIONS -->
+
+        <h3>Share With</h3>
+
+        <div class="file-sharing-options">
+
+            <label>
+
+                <input type="radio"
+                       name="share_scope"
+                       value="selected"
+                       {% if scope == 'selected' %}
+                       checked
+                       {% endif %}>
+
+                <i class="fa-solid fa-user-group"></i>
+
+                Specific People
+
+            </label>
+
+
+            {% if g.current_user["role"] in ("admin", "hr") %}
+
+                <label>
+
+                    <input type="radio"
+                           name="share_scope"
+                           value="all"
+                           {% if scope == 'all' %}
+                           checked
+                           {% endif %}>
+
+                    <i class="fa-solid fa-earth-americas"></i>
+
+                    Everyone
+
+                </label>
+
+            {% endif %}
+
+
+            {% if g.current_user["role"] == "manager" %}
+
+                <label>
+
+                    <input type="radio"
+                           name="share_scope"
+                           value="team"
+                           {% if scope == 'team' %}
+                           checked
+                           {% endif %}>
+
+                    <i class="fa-solid fa-users"></i>
+
+                    My Team
+
+                </label>
+
+            {% endif %}
+
+        </div>
+
+
+        <!-- RECIPIENT SELECTION -->
+
+        <div id="fileRecipientSection">
+
+            <div class="group-members-header">
+
+                <h3>Select Recipients</h3>
+
+                <span id="fileRecipientCount">
+                    0 selected
+                </span>
+
+            </div>
+
+            <div class="group-form-field">
+
+                <input type="search"
+                       id="fileRecipientSearch"
+                       placeholder="Search recipients..."
+                       aria-label="Search recipients">
+
+            </div>
+
+            <label class="file-select-all">
+
+                <input type="checkbox"
+                       id="selectAllFileRecipients">
+
+                Select all visible recipients
+
+            </label>
+
+
+            <div class="group-member-list">
+
+                {% for person in recipients %}
+
+                    <label class="group-member-option">
+
+                        <span class="group-member-avatar">
+
+                            {{ person[1][:1] | upper }}
+
+                        </span>
+
+                        <span class="group-member-info">
+
+                            <strong>{{ person[1] }}</strong>
+
+                            <small>
+
+                                {{ person[2] }} ·
+                                {{ person[3] | title }}
+
+                            </small>
+
+                        </span>
+
+                        <input type="checkbox"
+                               name="recipient_ids"
+                               value="{{ person[0] }}"
+                               {% if person[0]|string in selected_ids %}
+                               checked
+                               {% endif %}>
+
+                    </label>
+
+                {% else %}
+
+                    <p>No eligible recipients.</p>
+
+                {% endfor %}
+
+            </div>
+
+        </div>
+
+
+        <!-- NOTIFICATION INFORMATION -->
+
+        <div class="group-owner-note">
+
+            <i class="fa-solid fa-bell"></i>
+
+            All recipients will automatically
+            receive a notification.
+
+        </div>
+
+
+        <button type="submit"
+                class="group-create-btn"
+                id="shareFileButton">
+
+            <i class="fa-solid fa-share-nodes"></i>
+
+            Share File
+
+        </button>
+
+    </form>
+
+</div>
+
+{% endblock %}
+
+
+{% block scripts %}
+
+<script src="{{ url_for(
+    'static',
+    filename='js/share-file.js'
+) }}" defer></script>
+
+{% endblock %}

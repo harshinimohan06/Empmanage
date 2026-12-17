@@ -1,0 +1,734 @@
+{% extends "base.html" %}
+
+{% block title %}
+Manager Project Assignments | EmpManage
+{% endblock %}
+
+{% block content %}
+
+<section class="page-header">
+
+    <h1>Manager Project Assignments</h1>
+
+    <p>
+        Manage project access and managerial responsibilities.
+    </p>
+
+</section>
+
+{% include "partials/errors.html" %}
+
+
+<!-- STATISTICS -->
+
+<div class="team-assignment-stats">
+
+    <div class="manager-role-stat">
+
+        <i class="fa-solid fa-user-tie"></i>
+
+        <p>Active Managers</p>
+
+        <h2>{{ project_stats.managers }}</h2>
+
+    </div>
+
+
+    <div class="manager-role-stat">
+
+        <i class="fa-solid fa-folder-open"></i>
+
+        <p>Managed Projects</p>
+
+        <h2>{{ project_stats.managed }}</h2>
+
+    </div>
+
+
+    <div class="manager-role-stat">
+
+        <i class="fa-solid fa-folder-plus"></i>
+
+        <p>Unassigned Projects</p>
+
+        <h2>{{ project_stats.unassigned }}</h2>
+
+    </div>
+
+</div>
+
+
+<!-- ASSIGNMENT FORM -->
+
+<section class="dashboard-card manager-role-card">
+
+    <h2>
+
+        <i class="fa-solid fa-diagram-project"></i>
+
+        Assign Project to Manager
+
+    </h2>
+
+    <p class="manager-role-description">
+
+        Grant a manager permission to manage
+        a specific project.
+
+    </p>
+
+
+    <form method="POST"
+          id="managerProjectForm"
+          action="{{ url_for('manager_project_assignments') }}">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <input type="hidden"
+               name="action"
+               value="assign">
+
+
+        <div class="role-form-group">
+
+            <label for="projectManager">
+                Select Manager
+            </label>
+
+            <select name="manager_id"
+                    id="projectManager"
+                    required>
+
+                <option value="">
+                    Choose a manager
+                </option>
+
+                {% for manager in managers %}
+
+                <option value="{{ manager[0] }}"
+                    {% if form_data.get('manager_id')
+                          == manager[0]|string %}
+                        selected
+                    {% endif %}>
+
+                    {{ manager[0] }} — {{ manager[1] }}
+
+                </option>
+
+                {% endfor %}
+
+            </select>
+
+        </div>
+
+
+        <div class="role-form-group">
+
+            <label for="managerProject">
+                Select Project
+            </label>
+
+            <select name="pid"
+                    id="managerProject"
+                    required>
+
+                <option value="">
+                    Choose a project
+                </option>
+
+                {% for project in project_list %}
+
+                <option value="{{ project[0] }}"
+                    {% if form_data.get('pid')
+                          == project[0]|string %}
+                        selected
+                    {% endif %}>
+
+                    {{ project[0] }} — {{ project[1] }}
+
+                </option>
+
+                {% endfor %}
+
+            </select>
+
+        </div>
+
+
+        <div class="manager-role-warning"
+             id="managerProjectHint">
+
+            Select a manager and project
+            to grant access.
+
+        </div>
+
+
+        <button type="submit"
+                class="manager-promote-btn"
+                id="assignManagerProject"
+                {% if not managers or not project_list %}
+                    disabled
+                {% endif %}>
+
+            <i class="fa-solid fa-folder-plus"></i>
+
+            Assign Project
+
+        </button>
+
+    </form>
+
+</section>
+
+
+<!-- EXISTING PROJECT PERMISSIONS -->
+
+<section class="dashboard-card manager-role-card">
+
+    <div class="team-table-heading">
+
+        <h2>
+
+            <i class="fa-solid fa-list-check"></i>
+
+            Project Permissions
+
+        </h2>
+
+        <input type="search"
+               id="managerProjectSearch"
+               placeholder="Search manager or project...">
+
+    </div>
+
+
+    <div class="manager-table-scroll">
+
+        <table class="manager-role-table">
+
+            <thead>
+
+                <tr>
+
+                    <th>Manager</th>
+
+                    <th>Project ID</th>
+
+                    <th>Project Name</th>
+
+                    <th>Start Date</th>
+
+                    <th>End Date</th>
+
+                    <th>Assigned On</th>
+
+                    <th>Action</th>
+
+                </tr>
+
+            </thead>
+
+
+            <tbody id="managerProjectRows">
+
+                {% for assignment in assignments %}
+
+                <tr data-manager="{{ assignment[0] }}"
+                    data-project="{{ assignment[2] }}">
+
+                    <td>
+
+                        <span class="manager-role-badge">
+
+                            {{ assignment[1] }}
+
+                        </span>
+
+                    </td>
+
+                    <td>{{ assignment[2] }}</td>
+
+                    <td>{{ assignment[3] }}</td>
+
+                    <td>
+                        {{ assignment[4] | pretty_date }}
+                    </td>
+
+                    <td>
+                        {{ assignment[5] | pretty_date }}
+                    </td>
+
+                    <td>
+
+                        {{ assignment[6].strftime('%d %b %Y') }}
+
+                    </td>
+
+                    <td>
+
+                        <form method="POST"
+                              class="project-revoke-form"
+                              action="{{ url_for('manager_project_assignments') }}">
+
+                            <input type="hidden"
+                                   name="csrf_token"
+                                   value="{{ csrf_token() }}">
+
+                            <input type="hidden"
+                                   name="action"
+                                   value="remove">
+
+                            <input type="hidden"
+                                   name="manager_id"
+                                   value="{{ assignment[0] }}">
+
+                            <input type="hidden"
+                                   name="pid"
+                                   value="{{ assignment[2] }}">
+
+                            <button type="submit"
+                                    class="team-remove-btn">
+
+                                <i class="fa-solid fa-ban"></i>
+
+                                Revoke Access
+
+                            </button>
+
+                        </form>
+
+                    </td>
+
+                </tr>
+
+                {% else %}
+
+                <tr>
+
+                    <td colspan="7"
+                        class="manager-empty-state">
+
+                        No manager project assignments yet.
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+
+<!-- RETAIN DATA POPUP -->
+
+<dialog id="projectDraftDialog"
+        class="team-draft-dialog"
+        aria-labelledby="projectDraftTitle">
+
+    <h2 id="projectDraftTitle">
+        Unsaved Changes
+    </h2>
+
+    <p>
+
+        You have an unfinished project assignment.
+        Would you like to retain your selections?
+
+    </p>
+
+    <div class="team-draft-actions">
+
+        <button type="button"
+                id="projectRetain"
+                class="manager-promote-btn">
+
+            Retain Data &amp; Leave
+
+        </button>
+
+        <button type="button"
+                id="projectDiscard"
+                class="team-remove-btn">
+
+            Discard &amp; Leave
+
+        </button>
+
+        <button type="button"
+                id="projectContinue"
+                class="manager-restore-btn">
+
+            Continue Editing
+
+        </button>
+
+    </div>
+
+</dialog>
+
+{% endblock %}
+{% block scripts %}
+
+<script>
+
+(function () {
+
+    const form = document.getElementById("managerProjectForm");
+
+    const manager = document.getElementById("projectManager");
+
+    const project = document.getElementById("managerProject");
+
+    const hint = document.getElementById("managerProjectHint");
+
+    const assignButton = document.getElementById(
+        "assignManagerProject"
+    );
+
+    const rows = document.querySelectorAll(
+        "#managerProjectRows tr[data-manager]"
+    );
+
+
+    // PREVENT DUPLICATE SELECTIONS
+
+    function updateHint() {
+
+        const duplicate = Array.from(rows).some(row =>
+
+            row.dataset.manager === manager.value &&
+
+            row.dataset.project === project.value
+
+        );
+
+        assignButton.disabled = (
+
+            !manager.value ||
+
+            !project.value ||
+
+            duplicate
+
+        );
+
+        if (duplicate) {
+
+            hint.textContent =
+                "This manager already has access to this project.";
+
+        } else if (manager.value && project.value) {
+
+            hint.textContent =
+                "Ready to grant project access to the selected manager.";
+
+        } else {
+
+            hint.textContent =
+                "Select a manager and project to grant access.";
+
+        }
+
+    }
+
+    manager.addEventListener("change", updateHint);
+
+    project.addEventListener("change", updateHint);
+
+
+    // LIVE TABLE SEARCH
+
+    document.getElementById("managerProjectSearch")
+        .addEventListener("input", function () {
+
+            const query = this.value.toLowerCase().trim();
+
+            rows.forEach(row => {
+
+                row.hidden = !row.textContent
+                    .toLowerCase()
+                    .includes(query);
+
+            });
+
+        });
+
+
+    // RETAIN DATA
+
+    const draftKey = "empmanage:manager-project:" +
+        {{ g.current_user.user_id | tojson }};
+
+    const dialog = document.getElementById(
+        "projectDraftDialog"
+    );
+
+    let leaving = false;
+
+    let pendingNavigation = null;
+
+
+    function hasUnsavedData() {
+
+        return Boolean(manager.value || project.value);
+
+    }
+
+
+    // Restore retained data
+
+    try {
+
+        const url = new URL(window.location.href);
+
+        if (url.searchParams.get("saved") === "1") {
+
+            sessionStorage.removeItem(draftKey);
+
+            url.searchParams.delete("saved");
+
+            history.replaceState(null, "", url);
+
+        } else if (!hasUnsavedData()) {
+
+            const draft = JSON.parse(
+                sessionStorage.getItem(draftKey) || "null"
+            );
+
+            if (draft) {
+
+                manager.value = draft.manager_id || "";
+
+                project.value = draft.pid || "";
+
+            }
+
+        }
+
+    } catch (error) {
+
+        console.warn("Unable to restore draft.", error);
+
+    }
+
+    updateHint();
+
+
+    function showDraftDialog(navigate) {
+
+        pendingNavigation = navigate;
+
+        if (!dialog.open) {
+
+            dialog.showModal();
+
+        }
+
+    }
+
+
+    // SIDEBAR NAVIGATION
+
+    document.addEventListener("click", function (event) {
+
+        const link = event.target.closest("a[href]");
+
+        if (
+            !link ||
+            event.defaultPrevented ||
+            leaving ||
+            !hasUnsavedData() ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.metaKey ||
+            event.altKey ||
+            link.hasAttribute("download") ||
+            (link.target && link.target !== "_self")
+        ) return;
+
+        const destination = new URL(link.href);
+
+        if (
+            destination.origin !== location.origin ||
+            destination.href === location.href
+        ) return;
+
+        event.preventDefault();
+
+        showDraftDialog(function () {
+
+            window.location.href = destination.href;
+
+        });
+
+    });
+
+
+    // FORM SUBMISSIONS AND LOGOUT
+
+    document.addEventListener("submit", function (event) {
+
+        if (leaving || event.defaultPrevented) return;
+
+        const submittedForm = event.target;
+
+
+        if (submittedForm === form) {
+
+            leaving = true;
+
+            return;
+
+        }
+
+
+        if (
+            submittedForm.classList.contains(
+                "project-revoke-form"
+            )
+        ) {
+
+            if (!confirm("Revoke this manager's project access?")) {
+
+                event.preventDefault();
+
+                return;
+
+            }
+
+        }
+
+
+        if (hasUnsavedData()) {
+
+            event.preventDefault();
+
+            showDraftDialog(function () {
+
+                leaving = true;
+
+                submittedForm.requestSubmit();
+
+            });
+
+        }
+
+    });
+
+
+    // RETAIN & LEAVE
+
+    document.getElementById("projectRetain")
+        .addEventListener("click", function () {
+
+            try {
+
+                sessionStorage.setItem(
+                    draftKey,
+                    JSON.stringify({
+
+                        manager_id: manager.value,
+
+                        pid: project.value
+
+                    })
+                );
+
+            } catch (error) {
+
+                alert("Unable to retain draft.");
+
+                return;
+
+            }
+
+            leaving = true;
+
+            dialog.close();
+
+            if (pendingNavigation) pendingNavigation();
+
+        });
+
+
+    // DISCARD & LEAVE
+
+    document.getElementById("projectDiscard")
+        .addEventListener("click", function () {
+
+            try {
+
+                sessionStorage.removeItem(draftKey);
+
+            } catch (error) {
+
+                alert("Unable to discard draft.");
+
+                return;
+
+            }
+
+            form.reset();
+
+            manager.value = "";
+
+            project.value = "";
+
+            updateHint();
+
+            leaving = true;
+
+            dialog.close();
+
+            if (pendingNavigation) pendingNavigation();
+
+        });
+
+
+    // CONTINUE EDITING
+
+    document.getElementById("projectContinue")
+        .addEventListener("click", function () {
+
+            pendingNavigation = null;
+
+            dialog.close();
+
+        });
+
+
+    dialog.addEventListener("cancel", function () {
+
+        pendingNavigation = null;
+
+    });
+
+
+    // BROWSER REFRESH OR TAB CLOSE
+
+    window.addEventListener("beforeunload", function (event) {
+
+        if (!leaving && hasUnsavedData()) {
+
+            event.preventDefault();
+
+            event.returnValue = "";
+
+        }
+
+    });
+
+})();
+
+</script>
+
+{% endblock %}

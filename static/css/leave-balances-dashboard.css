@@ -1,0 +1,186 @@
+/* Scoped Leave Balances dashboard: load after style.css and leave.css. */
+#leaveBalancesWorkspace { --lb-orange: #ea580c; --lb-ink: #172c38; --lb-muted: #64748b; --lb-border: #e5e7eb; width: 100%; min-width: 0; color: var(--lb-ink); display: grid; gap: 20px; }
+#leaveBalancesWorkspace, #leaveBalancesWorkspace * { box-sizing: border-box; }
+#leaveBalancesWorkspace h1, #leaveBalancesWorkspace h2, #leaveBalancesWorkspace p { margin: 0; }
+#leaveBalancesWorkspace p, #leaveBalancesWorkspace small { color: var(--lb-muted); }
+#leaveBalancesWorkspace .lb-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+#leaveBalancesWorkspace .lb-header h1 { font-size: 28px; line-height: 1.25; margin: 4px 0 6px; color: var(--lb-ink); }
+#leaveBalancesWorkspace .lb-eyebrow { color: var(--lb-orange); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; }
+#leaveBalancesWorkspace .lb-stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+#leaveBalancesWorkspace .lb-stat { display: flex; align-items: flex-start; gap: 12px; background: #fff; border: 1px solid var(--lb-border); border-radius: 12px; padding: 18px; min-width: 0; }
+#leaveBalancesWorkspace .lb-stat > div { min-width: 0; }
+#leaveBalancesWorkspace .lb-stat-icon { width: 40px; height: 40px; flex: 0 0 40px; display: grid; place-items: center; background: #fff3e9; color: var(--lb-orange); border-radius: 10px; font-size: 18px; }
+#leaveBalancesWorkspace .lb-stat p { font-size: 13px; line-height: 1.35; }
+#leaveBalancesWorkspace .lb-stat h2 { color: var(--lb-ink); font-size: 26px; margin: 4px 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+#leaveBalancesWorkspace .lb-stat small { font-size: 11px; }
+#leaveBalancesWorkspace .lb-card { background: white; border: 1px solid var(--lb-border); border-radius: 12px; padding: 20px; min-width: 0; }
+#leaveBalancesWorkspace .lb-card-heading { margin-bottom: 16px; }
+#leaveBalancesWorkspace .lb-card-heading h2 { color: var(--lb-ink); font-size: 18px; margin-bottom: 5px; }
+#leaveBalancesWorkspace .lb-card-heading p { font-size: 13px; }
+#leaveBalancesWorkspace .lb-overview-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; }
+#leaveBalancesWorkspace .lb-overview-grid > div { padding: 14px; border: 1px solid var(--lb-border); border-radius: 8px; background: #fafbfc; }
+#leaveBalancesWorkspace .lb-overview-grid span, #leaveBalancesWorkspace .lb-overview-grid small { display: block; font-size: 12px; color: var(--lb-muted); }
+#leaveBalancesWorkspace .lb-overview-grid strong { display: block; font-size: 22px; margin: 5px 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+#leaveBalancesWorkspace .lb-info { margin-top: 16px; display: flex; align-items: flex-start; gap: 10px; border: 1px solid #fed7aa; background: #fff7ed; color: #9a3412; border-radius: 8px; padding: 12px; font-size: 13px; line-height: 1.5; }
+#leaveBalancesWorkspace .lb-info i { margin-top: 3px; }
+#leaveBalancesWorkspace #leaveBalanceFilters { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); align-items: end; gap: 14px; width: 100% !important; max-width: none !important; min-width: 0; padding: 0 !important; margin: 0 0 16px !important; background: transparent !important; border: 0; box-shadow: none !important; }
+#leaveBalancesWorkspace .lb-field { display: flex; flex-direction: column; min-width: 0; gap: 6px; }
+#leaveBalancesWorkspace .lb-field label { font-size: 12px; font-weight: 600; color: var(--lb-ink); }
+#leaveBalancesWorkspace .lb-field input, #leaveBalancesWorkspace .lb-field select { width: 100% !important; min-width: 0; height: 42px; margin: 0 !important; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 7px; background: white; color: var(--lb-ink); font: inherit; font-size: 13px; }
+#leaveBalancesWorkspace .lb-field input:focus, #leaveBalancesWorkspace .lb-field select:focus { border-color: var(--lb-orange); outline: 2px solid #fed7aa; outline-offset: 1px; }
+#leaveBalancesWorkspace .lb-filter-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+#leaveBalancesWorkspace .lb-primary, #leaveBalancesWorkspace .lb-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 7px; width: auto; min-height: 42px; margin: 0 !important; padding: 9px 15px; border-radius: 7px; font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; text-decoration: none; cursor: pointer; }
+#leaveBalancesWorkspace .lb-primary { color: white; background: var(--lb-orange); border: 1px solid var(--lb-orange); }
+#leaveBalancesWorkspace .lb-primary:hover { background: #c2410c; }
+#leaveBalancesWorkspace .lb-secondary { color: var(--lb-ink); background: white; border: 1px solid #cbd5e1; }
+#leaveBalancesWorkspace .lb-secondary:hover { color: var(--lb-orange); border-color: var(--lb-orange); }
+#leaveBalancesWorkspace .lb-results { color: var(--lb-muted); font-size: 12px; margin: 4px 0 12px; }
+#leaveBalancesWorkspace .lb-table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--lb-border); border-radius: 8px; }
+#leaveBalancesWorkspace #leaveBalanceDashboardTable { width: 100%; min-width: 1050px; margin: 0; border-collapse: collapse; font-size: 13px; }
+#leaveBalancesWorkspace #leaveBalanceDashboardTable th, #leaveBalancesWorkspace #leaveBalanceDashboardTable td { padding: 12px 13px; border: 0; border-bottom: 1px solid var(--lb-border); vertical-align: middle; text-align: left; }
+#leaveBalancesWorkspace #leaveBalanceDashboardTable th { background: #172c38; color: white; font-weight: 600; white-space: nowrap; }
+#leaveBalancesWorkspace #leaveBalanceDashboardTable tbody tr:last-child td { border-bottom: 0; }
+#leaveBalancesWorkspace #leaveBalanceDashboardTable tbody tr:hover { background: #fffaf5; }
+#leaveBalancesWorkspace #leaveBalanceDashboardTable td small { display: block; margin-top: 4px; font-size: 11px; }
+#leaveBalancesWorkspace #leaveBalanceDashboardTable .lb-number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#leaveBalancesWorkspace .lb-available { font-weight: 700; color: #15803d; }
+#leaveBalancesWorkspace .lb-mode { display: inline-block; border-radius: 6px; padding: 4px 8px; font-size: 11px; font-weight: 600; }
+#leaveBalancesWorkspace .lb-mode-automatic { color: #166534; background: #dcfce7; }
+#leaveBalancesWorkspace .lb-mode-manual { color: #475569; background: #e2e8f0; }
+#leaveBalancesWorkspace #leaveBalanceDashboardTable .lb-empty { text-align: center; padding: 36px; }
+#leaveBalancesWorkspace .lb-empty i { display: block; color: var(--lb-orange); font-size: 24px; margin-bottom: 10px; }
+@media(max-width: 1200px) { #leaveBalancesWorkspace .lb-stat-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media(max-width: 800px) { #leaveBalancesWorkspace #leaveBalanceFilters, #leaveBalancesWorkspace .lb-overview-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media(max-width: 520px) { #leaveBalancesWorkspace .lb-stat-grid, #leaveBalancesWorkspace #leaveBalanceFilters { grid-template-columns: 1fr; } #leaveBalancesWorkspace .lb-card { padding: 14px; } }
+/* AJAX loading state */
+
+#leaveBalancesWorkspace[aria-busy="true"]
+.lb-table-wrap {
+    opacity: 0.55;
+    transition: opacity 0.2s ease;
+}
+
+#leaveBalancesWorkspace[aria-busy="true"]
+.lb-results {
+    color: #ea580c;
+    font-weight: 600;
+}
+
+#leaveBalancesWorkspace
+.lb-table-wrap {
+    transition: opacity 0.2s ease;
+}
+/* Hide Apply when AJAX filtering is available */
+
+#leaveBalancesWorkspace[data-ajax-ready="1"]:not([data-ajax-error="1"])
+#leaveBalanceFilters button[type="submit"] {
+    display: none !important;
+}
+
+
+/* Clear filters button */
+
+#leaveBalancesWorkspace .lb-filter-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+#leaveBalancesWorkspace .lb-filter-actions a {
+    width: 100%;
+}
+
+
+/* Updated table width */
+
+#leaveBalancesWorkspace #leaveBalanceDashboardTable {
+    min-width: 900px;
+}
+/* =========================================
+   LEAVE CREDIT HISTORY
+========================================= */
+
+#leaveBalancesWorkspace #leaveCreditHistoryTable {
+    width: 100%;
+    min-width: 1050px;
+    margin: 0;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+#leaveCreditHistoryTable th {
+    background: #172c38;
+    color: white;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+#leaveCreditHistoryTable th,
+#leaveCreditHistoryTable td {
+    padding: 13px 15px;
+    text-align: left;
+    vertical-align: middle;
+    border: none;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+#leaveCreditHistoryTable td small {
+    display: block;
+    margin-top: 5px;
+    font-size: 11px;
+    color: #64748b;
+}
+
+#leaveCreditHistoryTable tbody tr:hover {
+    background: #fff7ed;
+}
+
+#leaveCreditHistoryTable .lb-credit-number {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.lb-credit-amount {
+    color: #15803d;
+    font-weight: 700;
+}
+
+.lb-credit-status {
+    display: inline-block;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.lb-credit-success {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.lb-credit-partial {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+.lb-credit-zero {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+#leaveCreditHistoryTable .lb-history-empty {
+    padding: 40px;
+    text-align: center;
+}
+
+.lb-history-empty i {
+    display: block;
+    color: #ea580c;
+    font-size: 26px;
+    margin-bottom: 12px;
+}
+
+.lb-history-empty strong {
+    display: block;
+}

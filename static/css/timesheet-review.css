@@ -1,0 +1,38 @@
+/* Timesheet approval - scoped to review workspace */
+.emp-ts-review {color:#142b35; width:100%; min-width:0;}
+.emp-ts-review * {box-sizing:border-box;}
+.emp-ts-review .tsr-header {margin-bottom:22px;}
+.emp-ts-review h1 {margin:0 0 6px; font-size:28px;}
+.emp-ts-review h2 {margin:0; font-size:20px;}
+.emp-ts-review p {margin:6px 0; line-height:1.5;}
+.emp-ts-review .tsr-header p,.emp-ts-review .tsr-detail-heading p,.emp-ts-review small {color:#64748b;}
+.emp-ts-review .tsr-card {padding:22px; margin-bottom:20px; background:#fff; border:1px solid #e2e8f0; border-radius:12px;}
+.emp-ts-review form.tsr-filter,.emp-ts-review form.tsr-review-form {width:100%; max-width:none; margin:0; padding:0; border:0; box-shadow:none; background:transparent;}
+.emp-ts-review form.tsr-filter {display:flex; gap:14px; align-items:flex-end; flex-wrap:wrap; margin-bottom:20px;}
+.emp-ts-review .tsr-filter label {display:flex; flex:1 1 180px; flex-direction:column; gap:6px;}
+.emp-ts-review label {font-size:13px; font-weight:600; color:#334155;}
+.emp-ts-review input,.emp-ts-review select,.emp-ts-review textarea {width:100%; margin:0; padding:11px; border:1px solid #cbd5e1; border-radius:8px; font:inherit; color:#142b35; background:#fff;}
+.emp-ts-review textarea {display:block; margin:8px 0 16px; resize:vertical;}
+.emp-ts-review .tsr-table-wrap {overflow-x:auto; margin-bottom:14px;}
+.emp-ts-review table {width:100%; border-collapse:collapse; margin:0; font-size:13px;}
+.emp-ts-review th,.emp-ts-review td {text-align:left; padding:14px 12px; border-bottom:1px solid #e2e8f0; overflow-wrap:anywhere;}
+.emp-ts-review th {background:#f8fafc; color:#475569; white-space:nowrap;}
+.emp-ts-review .tsr-empty {text-align:center; color:#64748b; padding:28px;}
+.emp-ts-review .tsr-status {display:inline-block; padding:5px 10px; border-radius:20px; font-size:12px; font-weight:600;}
+.emp-ts-review .tsr-submitted {background:#eff6ff; color:#1d4ed8;}
+.emp-ts-review .tsr-approved {background:#dcfce7; color:#166534;}
+.emp-ts-review .tsr-rejected {background:#fee2e2; color:#991b1b;}
+.emp-ts-review .tsr-link {color:#c2410c; text-decoration:underline; font-weight:600;}
+.emp-ts-review .tsr-detail-heading,.emp-ts-review .tsr-total {display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:18px;}
+.emp-ts-review .tsr-total {padding:16px; border-radius:8px; background:#fff7ed; color:#c2410c;}
+.emp-ts-review .tsr-actions {display:flex; justify-content:flex-end; gap:12px; flex-wrap:wrap;}
+.emp-ts-review .tsr-button {width:auto; margin:0; padding:12px 18px; border:0; border-radius:8px; background:#ef6508; color:#fff; font-size:13px; font-weight:600; cursor:pointer;}
+.emp-ts-review .tsr-approve {background:#15803d;}
+.emp-ts-review .tsr-reject {background:#fff; color:#b91c1c; border:1px solid #fecaca;}
+.emp-ts-review .tsr-button:disabled {opacity:.55; cursor:not-allowed;}
+.emp-ts-review .tsr-error,.emp-ts-review .tsr-success,.emp-ts-review .tsr-history {padding:14px; margin-bottom:15px; border-radius:8px; background:#f8fafc;}
+.emp-ts-review .tsr-error {background:#fef2f2; color:#991b1b;}
+.emp-ts-review .tsr-success {background:#f0fdf4; color:#166534;}
+.emp-ts-review .tsr-remarks {white-space:pre-wrap; overflow-wrap:anywhere;}
+.emp-ts-review[aria-busy='true'] {opacity:.65;}
+@media(max-width:768px){.emp-ts-review .tsr-card{padding:14px;}.emp-ts-review .tsr-detail-heading{align-items:flex-start;}.emp-ts-review .tsr-actions .tsr-button{flex:1;}}

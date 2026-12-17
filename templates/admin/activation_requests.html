@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}
+Account Activation Requests | EmpManage
+{% endblock %}
+
+{% block content %}
+
+<section class="page-header">
+    <div>
+        <h1>Account Activation Requests</h1>
+        <p>{{ employees|length }} employees awaiting account activation</p>
+    </div>
+</section>
+
+{% if employees %}
+
+<div class="table-wrap">
+    <table>
+        <tr>
+            <th>Employee ID</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Joined</th>
+            <th>Status</th>
+            <th>Action</th>
+        </tr>
+
+        {% for emp in employees %}
+
+        <tr>
+            <td>{{ emp[0] }}</td>
+            <td>{{ emp[1] }}</td>
+            <td>{{ emp[2] }}</td>
+            <td>{{ emp[3] | pretty_date }}</td>
+
+            <td>
+                <span class="status-pill status-ready_for_activation">
+                    Ready for Activation
+                </span>
+            </td>
+
+            <td>
+                <a class="secondary-link"
+                   href="{{ url_for('employee_profile', employee_id=emp[0]) }}">
+                    Review
+                </a>
+            </td>
+        </tr>
+
+        {% endfor %}
+
+    </table>
+</div>
+
+{% else %}
+
+<p class="empty-state">
+    No pending eligible account activation requests.
+</p>
+
+{% endif %}
+
+{% endblock %}

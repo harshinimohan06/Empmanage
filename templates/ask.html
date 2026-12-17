@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Ask | EmpManage{% endblock %}
+{% block content %}
+<section class="page-header">
+    <h1>Ask EmpManage</h1>
+    <p>Answers are calculated from your PostgreSQL records. The assistant cannot add or change data. Set <code>EMPMANAGE_AI_KEY</code> only if you want the wording rewritten. Payroll figures stay on this machine.</p>
+</section>
+
+<form class="ask-strip" action="{{ url_for('ask') }}" method="get">
+    <i class="fa-solid fa-wand-magic-sparkles"></i>
+    <input type="search" name="q" value="{{ question }}" placeholder="How many employees are unassigned?">
+    <button type="submit">Ask</button>
+</form>
+<div class="ask-examples">
+    <a href="{{ url_for('ask', q='How many employees?') }}">Headcount</a>
+    <a href="{{ url_for('ask', q='What is the payroll total?') }}">Payroll</a>
+    <a href="{{ url_for('ask', q='Who is unassigned?') }}">Unassigned</a>
+    <a href="{{ url_for('ask', q='Who is missing personal details?') }}">Missing personal details</a>
+    <a href="{{ url_for('ask', q='Which projects are ending?') }}">Ending soon</a>
+    <a href="{{ url_for('ask', q='List projects') }}">All projects</a>
+</div>
+
+{% if result %}
+<article class="answer-card">
+    <p>{{ result.answer }}</p>
+    {% if result.used_ai %}
+        <small>Wording rewritten from the database answer. Facts were not added.</small>
+    {% else %}
+        <small>Answered from the database.</small>
+    {% endif %}
+</article>
+{% if result.records %}
+<div class="table-wrap">
+    <table>
+        <tr>
+            {% for column in result.columns %}
+            <th>{{ column }}</th>
+            {% endfor %}
+        </tr>
+        {% for record in result.records %}
+        <tr>
+            {% for value in record.values %}
+            <td>
+                {% if loop.first and record.href %}
+                    <a href="{{ record.href }}">{{ value }}</a>
+                {% else %}
+                    {{ value }}
+                {% endif %}
+            </td>
+            {% endfor %}
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

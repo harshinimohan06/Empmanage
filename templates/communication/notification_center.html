@@ -1,0 +1,406 @@
+{% extends "base.html" %}
+
+{% block title %}
+Notification Center | EmpManage
+{% endblock %}
+
+{% block content %}
+
+<section class="page-header">
+
+    <h1>Notification Center</h1>
+
+    <p>
+        Stay updated with important messages
+        and organizational activities.
+    </p>
+
+</section>
+
+<div id="notificationCenterError"
+     role="alert"
+     hidden>
+</div>
+
+<div id="notificationCenterSection">
+
+
+    <!-- STATISTICS -->
+
+    <div class="team-assignment-stats">
+
+        <div class="manager-role-stat">
+
+            <i class="fa-solid fa-bell"></i>
+
+            <p>Total Notifications</p>
+
+            <h2>{{ notification_stats.total }}</h2>
+
+        </div>
+
+
+        <div class="manager-role-stat">
+
+            <i class="fa-solid fa-envelope"></i>
+
+            <p>Unread Notifications</p>
+
+            <h2>{{ notification_stats.unread }}</h2>
+
+        </div>
+
+
+        <div class="manager-role-stat manager-stat-green">
+
+            <i class="fa-solid fa-check-double"></i>
+
+            <p>Read Notifications</p>
+
+            <h2>{{ notification_stats.read }}</h2>
+
+        </div>
+
+    </div>
+
+
+    <!-- SEARCH AND FILTERS -->
+
+    <section class="notification-center-toolbar">
+
+        <form method="GET"
+              action="{{ url_for('notification_center') }}"
+              id="notificationFilterForm">
+
+            <input type="search"
+                   name="q"
+                   maxlength="150"
+                   value="{{ search }}"
+                   placeholder="Search notifications..."
+                   aria-label="Search notifications">
+
+            <select name="status"
+                    aria-label="Filter notifications">
+
+                {% for value, label in [
+                    ('all', 'All Notifications'),
+                    ('unread', 'Unread'),
+                    ('read', 'Read')
+                ] %}
+
+                <option value="{{ value }}"
+                    {% if selected_status == value %}
+                        selected
+                    {% endif %}>
+
+                    {{ label }}
+
+                </option>
+
+                {% endfor %}
+
+            </select>
+
+            <button type="submit"
+                    class="manager-promote-btn">
+
+                <i class="fa-solid fa-magnifying-glass"></i>
+
+                Search
+
+            </button>
+
+            <a href="{{ url_for('notification_center') }}"
+               class="notification-page-link">
+
+                Reset
+
+            </a>
+
+        </form>
+
+    </section>
+
+
+    <!-- NOTIFICATION HISTORY -->
+
+    <section class="dashboard-card manager-role-card">
+
+        <div class="notification-center-heading">
+
+            <div>
+
+                <h2>Your Notifications</h2>
+
+                <p>{{ total_results }} results</p>
+
+            </div>
+
+
+            <form method="POST"
+                  action="{{ url_for(
+                      'notification_center',
+                      status=selected_status,
+                      q=search,
+                      page=page
+                  ) }}">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <input type="hidden"
+                       name="action"
+                       value="mark_all">
+
+                <button type="submit"
+                        class="notification-center-read"
+                        {% if not notification_stats.unread %}
+                            disabled
+                        {% endif %}>
+
+                    <i class="fa-solid fa-check-double"></i>
+
+                    Mark all as read
+
+                </button>
+
+            </form>
+
+        </div>
+
+
+        <!-- NOTIFICATION CARDS -->
+
+        <div class="notification-center-list">
+
+            {% set icons = {
+                'welcome': 'fa-handshake',
+                'project': 'fa-folder-open',
+                'manager': 'fa-users',
+                'orientation': 'fa-graduation-cap',
+                'announcement': 'fa-bullhorn',
+                'reminder': 'fa-clock',
+                'leave': 'fa-calendar-check',
+                'message': 'fa-message',
+                'payroll': 'fa-wallet',
+                'attendance': 'fa-clock'
+            } %}
+
+
+            {% for notification in notification_rows %}
+
+            <article class="notification-center-card
+                {% if not notification[5] %}
+                    center-notification-unread
+                {% endif %}">
+
+
+                <div class="notification-center-icon">
+
+                    <i class="fa-solid
+                        {{ icons.get(
+                            notification[3],
+                            'fa-bell'
+                        ) }}">
+                    </i>
+
+                </div>
+
+
+                <div class="notification-center-content">
+
+                    <div class="notification-center-title">
+
+                        <h3>{{ notification[1] }}</h3>
+
+                        {% if not notification[5] %}
+
+                        <span class="notification-new-dot"></span>
+
+                        {% endif %}
+
+                    </div>
+
+
+                    <div class="notification-center-meta">
+
+                        <span>
+
+                            <i class="fa-solid fa-user"></i>
+
+                            From: {{ notification[6] }}
+
+                        </span>
+
+                        <span>
+
+                            <i class="fa-solid fa-clock"></i>
+
+                            {{ notification[4].strftime(
+                                '%d %b %Y, %I:%M %p %Z'
+                            ) }}
+
+                        </span>
+
+                    </div>
+
+
+                    <p class="notification-center-message">
+
+                        {{ notification[2] }}
+
+                    </p>
+
+
+                    <div class="notification-center-actions">
+
+                        <span class="notification-category">
+
+                            {{ notification[3]
+                               | replace('_', ' ')
+                               | title }}
+
+                        </span>
+
+
+                        {% if not notification[5] %}
+
+                        <form method="POST"
+                              action="{{ url_for(
+                                  'notification_center',
+                                  status=selected_status,
+                                  q=search,
+                                  page=page
+                              ) }}">
+
+                            <input type="hidden"
+                                   name="csrf_token"
+                                   value="{{ csrf_token() }}">
+
+                            <input type="hidden"
+                                   name="action"
+                                   value="mark_one">
+
+                            <input type="hidden"
+                                   name="notification_id"
+                                   value="{{ notification[0] }}">
+
+                            <button type="submit"
+                                    class="notification-center-read">
+
+                                <i class="fa-solid fa-check"></i>
+
+                                Mark as read
+
+                            </button>
+
+                        </form>
+
+                        {% else %}
+
+                        <span class="notification-status-read">
+
+                            <i class="fa-solid fa-check-double"></i>
+
+                            Read
+
+                        </span>
+
+                        {% endif %}
+
+                    </div>
+
+                </div>
+
+            </article>
+
+            {% else %}
+
+            <div class="notification-center-empty">
+
+                <i class="fa-solid fa-bell-slash"></i>
+
+                <h3>No notifications found</h3>
+
+                <p>
+                    You're all caught up, or no notifications
+                    match your selected filters.
+                </p>
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+
+        <!-- PAGINATION -->
+
+        {% if total_pages > 1 %}
+
+        <div class="notification-pagination">
+
+            {% if page > 1 %}
+
+            <a href="{{ url_for(
+                'notification_center',
+                status=selected_status,
+                q=search,
+                page=page-1
+            ) }}"
+               class="notification-page-link">
+
+                <i class="fa-solid fa-chevron-left"></i>
+
+                Previous
+
+            </a>
+
+            {% endif %}
+
+
+            <span>
+
+                Page {{ page }} of {{ total_pages }}
+
+            </span>
+
+
+            {% if page < total_pages %}
+
+            <a href="{{ url_for(
+                'notification_center',
+                status=selected_status,
+                q=search,
+                page=page+1
+            ) }}"
+               class="notification-page-l">
+
+                Next
+
+                <i class="fa-solid fa-chevron-right"></i>
+
+            </a>
+
+            {% endif %}
+
+        </div>
+
+        {% endif %}
+
+    </section>
+
+</div>
+
+{% endblock %}
+
+
+{% block scripts %}
+
+<script src="{{ url_for(
+    'static',
+    filename='js/notification-center.js'
+) }}" defer></script>
+
+{% endblock %}

@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+
+{% block title %}User Accounts | EmpManage{% endblock %}
+
+{% block content %}
+
+<section class="page-header">
+
+    <div>
+        <h1>User Accounts</h1>
+
+        <p>
+            Manage employee accounts and password recovery.
+        </p>
+    </div>
+
+</section>
+
+
+<!-- ACCOUNT STATISTICS -->
+
+<section class="hr-stats-grid">
+
+    <div class="hr-stat-card">
+
+        <div class="hr-stat-icon">
+            <i class="fa-solid fa-users"></i>
+        </div>
+
+        <p>Total Accounts</p>
+
+        <h2>{{ account_stats.total }}</h2>
+
+    </div>
+
+    <div class="hr-stat-card">
+
+        <div class="hr-stat-icon hr-icon-green">
+            <i class="fa-solid fa-user-check"></i>
+        </div>
+
+        <p>Active Accounts</p>
+
+        <h2>{{ account_stats.active }}</h2>
+
+    </div>
+
+    <div class="hr-stat-card">
+
+        <div class="hr-stat-icon hr-icon-red">
+            <i class="fa-solid fa-user-lock"></i>
+        </div>
+
+        <p>Disabled Accounts</p>
+
+        <h2>{{ account_stats.disabled }}</h2>
+
+    </div>
+
+    <div class="hr-stat-card">
+
+        <div class="hr-stat-icon">
+            <i class="fa-solid fa-key"></i>
+        </div>
+
+        <p>Pending Password Change</p>
+
+        <h2>{{ account_stats.pending_password }}</h2>
+
+    </div>
+
+</section>
+
+
+<!-- USER ACCOUNTS -->
+
+<section class="dashboard-card">
+
+    <div class="card-heading">
+
+        <h2>Employee Accounts</h2>
+
+    </div>
+
+    <input type="search"
+           id="accountSearch"
+           placeholder="Search employee, ID or username..."
+           aria-label="Search employee accounts"
+           style="margin-bottom: 20px;">
+
+    <div class="table-wrap">
+
+        <table id="accountsTable">
+
+            <thead>
+
+                <tr>
+                    <th>Employee ID</th>
+                    <th>Employee Name</th>
+                    <th>Username</th>
+                    <th>Email</th>
+                    <th>Account Status</th>
+                    <th>Password Status</th>
+                    <th>Actions</th>
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for account in accounts %}
+
+                <tr>
+
+                    <td>{{ account[1] }}</td>
+
+                    <td>
+
+                        <a href="{{ url_for('employee_profile', employee_id=account[1]) }}">
+
+                            {{ account[2] }}
+
+                        </a>
+
+                    </td>
+
+                    <td>
+                        <strong>{{ account[3] }}</strong>
+                    </td>
+
+                    <td>{{ account[4] }}</td>
+
+                    <td>
+
+                        {% if account[5] %}
+
+                        <span class="status-pill status-active">
+                            Active
+                        </span>
+
+                        {% else %}
+
+                        <span class="status-pill status-inactive">
+                            Disabled
+                        </span>
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+
+                        {% if account[6] %}
+
+                        <span class="status-pill status-in_progress">
+                            Change Required
+                        </span>
+
+                        {% else %}
+
+                        <span class="status-pill status-completed">
+                            Password Set
+                        </span>
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+
+                        {% if account[5] and account[7] == 'active' %}
+
+                        <a class="reset-password-btn"
+                           href="{{ url_for('reset_employee_password', user_id=account[0]) }}">
+
+                            <i class="fa-solid fa-key"></i>
+
+                            Reset Password
+
+                        </a>
+
+                        {% else %}
+
+                        <span class="muted">
+                            Unavailable
+                        </span>
+
+                        {% endif %}
+
+                    </td>
+
+                </tr>
+
+                {% else %}
+
+                <tr>
+                    <td colspan="7">
+                        No employee accounts available.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+{% endblock %}
+
+
+{% block scripts %}
+
+<script>
+
+    const accountSearch =
+        document.getElementById("accountSearch");
+
+    accountSearch.addEventListener("input", function () {
+
+        const search = this.value.toLowerCase();
+
+        const rows = document.querySelectorAll(
+            "#accountsTable tbody tr"
+        );
+
+        rows.forEach(row => {
+
+            row.style.display =
+                row.textContent.toLowerCase().includes(search)
+                ? ""
+                : "none";
+
+        });
+
+    });
+
+</script>
+
+{% endblock %}

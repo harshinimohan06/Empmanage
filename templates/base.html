@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="stylesheet"
+      href="{{ url_for('static',
+          filename='css/timesheet-review.css') }}">
+    <link rel="stylesheet"
+      href="{{ url_for('static', filename='css/leave.css') }}">
+
+    <link rel="stylesheet"
+      href="{{ url_for('static', filename='css/leave-balances-dashboard.css') }}">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}EmpManage{% endblock %}</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet"
+      href="{{ url_for('static', filename='css/leave.css') }}">
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    
+    <link rel="stylesheet"
+      href="{{ url_for('static', filename='css/leave-applicability.css') }}?v=4">
+
+    <!-- Reusable Draft Manager -->
+    <script src="{{ url_for('static', filename='js/draft-manager.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/leave-policy-wizard.js') }}?v=4" defer></script>
+
+</head>
+
+<body class="dashboard-page">
+
+<div class="dashboard-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="mainSidebar">
+
+      <a class="brand"
+   href="{{ url_for('home') }}">
+
+            <i class="fa-solid fa-users"></i>
+            <span>EmpManage</span>
+
+        </a>
+
+        
+
+        <!-- ADMIN WORKSPACE -->
+
+        {% if g.current_user.role == "admin" %}
+
+<p class="menu-heading">ADMIN WORKSPACE</p>
+
+<a href="{{ url_for('home') }}"
+   class="nav-link {% if active == 'dashboard' %}active{% endif %}">
+    <i class="fa-solid fa-house"></i>
+    Dashboard
+</a>
+
+
+<!-- USER MANAGEMENT -->
+
+<p class="menu-heading">USER MANAGEMENT</p>
+
+<a href="{{ url_for('activation_requests') }}"
+   class="nav-link {% if active == 'activation-requests' %}active{% endif %}">
+    <i class="fa-solid fa-user-check"></i>
+    Activation Requests
+</a>
+<a href="{{ url_for('user_accounts') }}"
+   class="nav-link {% if active == 'user-accounts' %}active{% endif %}">
+
+    <i class="fa-solid fa-users-gear"></i>
+
+    User Accounts
+
+</a>
+<a href="{{ url_for('manage_roles') }}"
+   class="nav-link {% if active == 'manage-roles' %}active{% endif %}">
+    <i class="fa-solid fa-user-shield"></i>
+    Manage Roles
+</a>
+<a href="{{ url_for('team_assignments') }}"
+   class="nav-link {% if active == 'team-assignments' %}active{% endif %}">
+
+    <i class="fa-solid fa-sitemap"></i>
+
+    Team Assignments
+
+</a>
+<a href="{{ url_for('manager_project_assignments') }}"
+   class="nav-link {% if active == 'manager-projects' %}active{% endif %}">
+
+    <i class="fa-solid fa-diagram-project"></i>
+
+    Manager Projects
+
+</a>
+
+
+<!-- PEOPLE MANAGEMENT -->
+
+<p class="menu-heading">PEOPLE MANAGEMENT</p>
+
+<a href="{{ url_for('view_employees') }}"
+   class="nav-link {% if active == 'employees' %}active{% endif %}">
+    <i class="fa-solid fa-users"></i>
+    Employees
+</a>
+
+<a href="{{ url_for('view_personal') }}"
+   class="nav-link {% if active == 'personal' %}active{% endif %}">
+    <i class="fa-solid fa-id-card"></i>
+    Personal Details
+</a>
+
+<a href="{{ url_for('add_employee') }}"
+   class="nav-link {% if active == 'add-employee' %}active{% endif %}">
+    <i class="fa-solid fa-user-plus"></i>
+    Add Employee
+</a>
+
+<a href="{{ url_for('personal_details') }}"
+   class="nav-link {% if active == 'add-personal' %}active{% endif %}">
+    <i class="fa-solid fa-address-card"></i>
+    Add Personal Details
+</a>
+
+<a href="{{ url_for('update_employee') }}"
+   class="nav-link {% if active == 'update-employee' %}active{% endif %}">
+    <i class="fa-solid fa-pen-to-square"></i>
+    Update Employee
+</a>
+
+<a href="{{ url_for('update_personal') }}"
+   class="nav-link {% if active == 'update-personal' %}active{% endif %}">
+    <i class="fa-solid fa-address-card"></i>
+    Update Personal Details
+</a>
+<a href="{{ url_for('reporting_hierarchy') }}"
+   class="nav-link {% if active == 'reporting-hierarchy' %}active{% endif %}">
+
+    <i class="fa-solid fa-sitemap"></i>
+
+    Reporting Hierarchy
+
+</a>
+
+<!-- ORGANIZATION -->
+
+<p class="menu-heading">ORGANIZATION</p>
+
+<a href="{{ url_for('departments') }}"
+   class="nav-link {% if active == 'departments' %}active{% endif %}">
+    <i class="fa-solid fa-building"></i>
+    Departments
+</a>
+
+<a href="{{ url_for('designations') }}"
+   class="nav-link {% if active == 'designations' %}active{% endif %}">
+    <i class="fa-solid fa-briefcase"></i>
+    Designations
+</a>
+
+
+<!-- ATTENDANCE -->
+
+<p class="menu-heading">ATTENDANCE</p>
+
+<a href="{{ url_for('hr_attendance') }}"
+   class="nav-link {% if active == 'attendance' %}active{% endif %}">
+    <i class="fa-solid fa-calendar-check"></i>
+    Daily Attendance
+</a>
+
+<a href="{{ url_for('attendance_policy') }}"
+   class="nav-link {% if active == 'attendance-policy' %}active{% endif %}">
+    <i class="fa-solid fa-clock"></i>
+    Attendance Policy
+</a>
+<a href="{{ url_for('review_timesheets') }}"
+   class="nav-link {% if active == 'review-timesheets' %}active{% endif %}">
+
+    <i class="fa-solid fa-clipboard-check"></i>
+    Timesheet Approvals
+
+</a>
+<!-- LEAVE MANAGEMENT -->
+
+<div class="nav-section">
+    LEAVE MANAGEMENT
+</div>
+
+<a href="{{ url_for('leave_types_page') }}"
+   class="nav-link
+   {% if active == 'leave-types' %}active{% endif %}">
+
+    <i class="fa-solid fa-calendar-days"></i>
+
+    Leave Types
+
+</a>
+
+<a href="{{ url_for('leave_balances_page') }}"
+   class="nav-link
+   {% if active == 'leave-balances' %}active{% endif %}">
+
+    <i class="fa-solid fa-scale-balanced"></i>
+
+    Leave Balances
+
+</a>
+<a href="{{ url_for('manager_leave_requests_page') }}"
+   class="nav-link {% if active == 'manager-leave-requests' %}active{% endif %}">
+
+    <i class="fa-solid fa-calendar-check"></i>
+
+    Leave Requests
+
+</a>
+
+
+<!-- PROJECT MANAGEMENT -->
+
+<p class="menu-heading">PROJECT MANAGEMENT</p>
+
+<a href="{{ url_for('view_projects') }}"
+   class="nav-link {% if active == 'projects' %}active{% endif %}">
+    <i class="fa-solid fa-folder"></i>
+    Projects
+</a>
+
+<a href="{{ url_for('view_emp_projects') }}"
+   class="nav-link {% if active == 'assignments' %}active{% endif %}">
+    <i class="fa-solid fa-diagram-project"></i>
+    Assignments
+</a>
+
+<a href="{{ url_for('projects') }}"
+           class="nav-link {% if active == 'add-project' %}active{% endif %}">
+            <i class="fa-solid fa-folder-plus"></i> Add Project
+        </a>
+
+<a href="{{ url_for('employee_projects') }}"
+           class="nav-link {% if active == 'assign' %}active{% endif %}">
+            <i class="fa-solid fa-plus"></i> Assign Project
+        </a>
+
+<a href="{{ url_for('reassign_project') }}"
+           class="nav-link {% if active == 'reassign' %}active{% endif %}">
+            <i class="fa-solid fa-arrows-rotate"></i> Reassign Project
+        </a>
+
+<a href="{{ url_for('update_project') }}"
+           class="nav-link {% if active == 'update-project' %}active{% endif %}">
+            <i class="fa-solid fa-folder-open"></i> Update Project
+        </a>
+
+
+<!-- ADMINISTRATION -->
+
+<p class="menu-heading">ADMINISTRATION</p>
+
+<a href="{{ url_for('delete_employee') }}"
+   class="nav-link {% if active == 'delete-employee' %}active{% endif %}">
+    <i class="fa-solid fa-trash"></i>
+    Delete Employee
+</a>
+
+<a href="{{ url_for('delete_project') }}"
+   class="nav-link {% if active == 'delete-project' %}active{% endif %}">
+    <i class="fa-solid fa-folder-minus"></i>
+    Delete Project
+</a>
+<p class="menu-heading">REPORTS</p>
+
+<a href="{{ url_for('reports_page') }}"
+   class="nav-link {% if active == 'reports' %}active{% endif %}">
+
+    <i class="fa-solid fa-file-chart-column"></i>
+    Reports & Downloads
+
+</a>
+<p class="menu-heading">PAYROLL MANAGEMENT</p>
+<a href="{{ url_for('payroll_dashboard') }}"
+   class="nav-link {% if active == 'payroll-dashboard' %}active{% endif %}">
+
+    <i class="fa-solid fa-chart-pie"></i>
+
+    Payroll Dashboard
+
+</a>
+
+<a href="{{ url_for('payroll_policy_page') }}"
+   class="nav-link {% if active == 'payroll-policy' %}active{% endif %}">
+
+    <i class="fa-solid fa-gear"></i>
+    Payroll Policy
+
+</a>
+<a href="{{ url_for('salary_structures_page') }}"
+   class="nav-link {% if active == 'salary-structures' %}active{% endif %}">
+
+    <i class="fa-solid fa-wallet"></i>
+
+    Salary Structures
+
+</a>
+        {% elif g.current_user.role == "hr" %}
+
+        <p class="menu-heading">HR WORKSPACE</p>
+
+<a href="{{ url_for('hr_dashboard') }}"
+   class="nav-link {% if active == 'dashboard' %}active{% endif %}">
+    <i class="fa-solid fa-house"></i>
+    Dashboard
+</a>
+
+
+<!-- PEOPLE MANAGEMENT -->
+
+<p class="menu-heading">PEOPLE MANAGEMENT</p>
+<a href="{{ url_for('reporting_hierarchy') }}"
+   class="nav-link {% if active == 'reporting-hierarchy' %}active{% endif %}">
+
+    <i class="fa-solid fa-sitemap"></i>
+
+    Reporting Hierarchy
+
+</a>
+
+<a href="{{ url_for('view_employees') }}"
+   class="nav-link {% if active == 'employees' %}active{% endif %}">
+    <i class="fa-solid fa-users"></i>
+    Employees
+</a>
+
+<a href="{{ url_for('view_personal') }}"
+   class="nav-link {% if active == 'personal' %}active{% endif %}">
+    <i class="fa-solid fa-id-card"></i>
+    Personal Details
+</a>
+
+<a href="{{ url_for('add_employee') }}"
+   class="nav-link {% if active == 'add-employee' %}active{% endif %}">
+    <i class="fa-solid fa-user-plus"></i>
+    Add Employee
+</a>
+
+<a href="{{ url_for('personal_details') }}"
+   class="nav-link {% if active == 'add-personal' %}active{% endif %}">
+    <i class="fa-solid fa-address-card"></i>
+    Add Personal Details
+</a>
+
+<a href="{{ url_for('update_employee') }}"
+   class="nav-link {% if active == 'update-employee' %}active{% endif %}">
+    <i class="fa-solid fa-user-pen"></i>
+    Update Employee
+</a>
+
+<a href="{{ url_for('update_personal') }}"
+   class="nav-link {% if active == 'update-personal' %}active{% endif %}">
+    <i class="fa-solid fa-pen-to-square"></i>
+    Update Personal Details
+</a>
+
+
+<!-- ORGANIZATION -->
+
+<p class="menu-heading">ORGANIZATION</p>
+
+<a href="{{ url_for('departments') }}"
+   class="nav-link {% if active == 'departments' %}active{% endif %}">
+    <i class="fa-solid fa-building"></i>
+    Departments
+</a>
+
+<a href="{{ url_for('designations') }}"
+   class="nav-link {% if active == 'designations' %}active{% endif %}">
+    <i class="fa-solid fa-briefcase"></i>
+    Designations
+</a>
+
+
+<!-- ATTENDANCE -->
+
+<p class="menu-heading">ATTENDANCE</p>
+
+<a href="{{ url_for('hr_attendance') }}"
+   class="nav-link {% if active == 'attendance' %}active{% endif %}">
+    <i class="fa-solid fa-calendar-check"></i>
+    Daily Attendance
+</a>
+
+<a href="{{ url_for('attendance_policy') }}"
+   class="nav-link {% if active == 'attendance-policy' %}active{% endif %}">
+    <i class="fa-solid fa-clock"></i>
+    Attendance Policy
+</a>
+
+
+
+<div class="nav-section">
+    LEAVE MANAGEMENT
+</div>
+
+<a href="{{ url_for('leave_types_page') }}"
+   class="nav-link
+   {% if active == 'leave-types' %}active{% endif %}">
+
+    <i class="fa-solid fa-calendar-days"></i>
+
+    Leave Types
+
+</a>
+<a href="{{ url_for('leave_balances_page') }}"
+   class="nav-link {% if active == 'leave-balances' %}active{% endif %}">
+
+    <i class="fa-solid fa-calendar-check"></i>
+    Leave Balances
+
+</a>
+
+<!-- PROJECTS -->
+
+<p class="menu-heading">PROJECTS</p>
+
+<a href="{{ url_for('view_projects') }}"
+   class="nav-link {% if active == 'projects' %}active{% endif %}">
+    <i class="fa-solid fa-folder"></i>
+    Projects
+</a>
+
+<a href="{{ url_for('view_emp_projects') }}"
+   class="nav-link {% if active == 'assignments' %}active{% endif %}">
+    <i class="fa-solid fa-diagram-project"></i>
+    Assignments
+</a>
+<p class="menu-heading">REPORTS</p>
+
+<a href="{{ url_for('reports_page') }}"
+   class="nav-link {% if active == 'reports' %}active{% endif %}">
+
+    <i class="fa-solid fa-file-chart-column"></i>
+    Reports & Downloads
+
+</a>
+<p class="menu-heading">PAYROLL MANAGEMENT</p>
+<a href="{{ url_for('payroll_dashboard') }}"
+   class="nav-link {% if active == 'payroll-dashboard' %}active{% endif %}">
+
+    <i class="fa-solid fa-chart-pie"></i>
+
+    Payroll Dashboard
+
+</a>
+
+<a href="{{ url_for('payroll_policy_page') }}"
+   class="nav-link {% if active == 'payroll-policy' %}active{% endif %}">
+
+    <i class="fa-solid fa-gear"></i>
+    Payroll Policy
+
+</a>
+<a href="{{ url_for('salary_structures_page') }}"
+   class="nav-link {% if active == 'salary-structures' %}active{% endif %}">
+
+    <i class="fa-solid fa-wallet"></i>
+
+    Salary Structures
+
+</a>
+{% elif g.current_user.role == "manager" %}
+
+    <p class="menu-heading">MANAGER WORKSPACE</p>
+
+    <a href="{{ url_for('manager_dashboard') }}"
+       class="nav-link {% if active == 'dashboard' %}active{% endif %}">
+
+        <i class="fa-solid fa-gauge-high"></i>
+
+        Dashboard
+
+    </a>
+    <p class="menu-heading">TEAM MANAGEMENT</p>
+
+<a href="{{ url_for('manager_my_team') }}"
+   class="nav-link {% if active == 'my-team' %}active{% endif %}">
+
+    <i class="fa-solid fa-users"></i>
+
+    My Team
+
+</a>
+<a href="{{ url_for('employee_attendance') }}"
+   class="nav-link {% if active == 'my-attendance' %}active{% endif %}">
+
+    <i class="fa-solid fa-calendar-check"></i>
+    My Attendance
+
+</a>
+<a href="{{ url_for('my_attendance_requests') }}"
+   class="nav-link {% if active == 'attendance-requests' %}active{% endif %}">
+
+    <i class="fa-solid fa-clock-rotate-left"></i>
+
+    Attendance Requests
+
+</a>
+<a href="{{ url_for('my_timesheet') }}"
+   class="nav-link {{ 'active' if active == 'my-timesheet' else '' }}">
+
+    <i class="fa-solid fa-clipboard-list"></i>
+
+    <span>My Timesheet</span>
+
+</a>
+<a href="{{ url_for('review_timesheets') }}"
+   class="nav-link {% if active == 'review-timesheets' %}active{% endif %}">
+
+    <i class="fa-solid fa-clipboard-check"></i>
+    Team Timesheets
+
+</a>
+<p class="menu-heading">LEAVE MANAGEMENT</p>
+
+<a href="/manager/leave-requests"
+   class="nav-link {% if active == 'manager-leave-requests' %}active{% endif %}">
+
+    <i class="fa-solid fa-calendar-check"></i>
+    Team Leave Requests
+
+</a>
+
+
+    <p class="menu-heading">SETTINGS</p>
+
+    <a href="{{ url_for('employee_change_password') }}"
+       class="nav-link {% if active == 'change-password' %}active{% endif %}">
+
+        <i class="fa-solid fa-key"></i>
+
+        Change Password
+
+    </a>
+        {% elif g.current_user.role == "employee" %}
+
+<!-- EMPLOYEE WORKSPACE -->
+
+<p class="menu-heading">EMPLOYEE WORKSPACE</p>
+
+<a href="{{ url_for('employee_dashboard') }}"
+   class="nav-link {% if active == 'dashboard' %}active{% endif %}">
+    <i class="fa-solid fa-house"></i>
+    Dashboard
+</a>
+
+
+<!-- MY PROFILE -->
+
+<p class="menu-heading">MY PROFILE</p>
+
+<a href="{{ url_for('employee_my_profile') }}"
+   class="nav-link {% if active == 'my-profile' %}active{% endif %}">
+    <i class="fa-solid fa-user"></i>
+    My Profile
+</a>
+
+
+<!-- MY WORK -->
+
+<p class="menu-heading">MY WORK</p>
+
+<a href="{{ url_for('employee_my_projects') }}"
+   class="nav-link {% if active == 'my-projects' %}active{% endif %}">
+    <i class="fa-solid fa-folder-open"></i>
+    My Projects
+</a>
+<!-- ATTENDANCE -->
+
+<p class="menu-heading">ATTENDANCE</p>
+
+<a href="{{ url_for('employee_attendance') }}"
+   class="nav-link {% if active == 'my-attendance' %}active{% endif %}">
+
+    <i class="fa-solid fa-calendar-check"></i>
+
+    My Attendance
+
+</a>
+<a href="{{ url_for('my_attendance_requests') }}"
+   class="nav-link {% if active == 'attendance-requests' %}active{% endif %}">
+
+    <i class="fa-solid fa-clock-rotate-left"></i>
+
+    Attendance Requests
+
+</a>
+<a href="{{ url_for('my_timesheet') }}"
+   class="nav-link {{ 'active' if active == 'my-timesheet' else '' }}">
+
+    <i class="fa-solid fa-clipboard-list"></i>
+
+    <span>My Timesheet</span>
+
+</a>
+
+<!-- SETTINGS -->
+
+<p class="menu-heading">SETTINGS</p>
+
+<a href="{{ url_for('employee_change_password') }}"
+   class="nav-link {% if active == 'change-password' %}active{% endif %}">
+
+    <i class="fa-solid fa-key"></i>
+
+    Change Password
+
+</a>
+
+        {% endif %}
+
+        {% if g.current_user.role in ['admin', 'hr','manager','employee'] %}
+
+    <p class="menu-heading">COMMUNICATION</p>
+
+<a href="{{ url_for('notification_center') }}"
+   class="nav-link {% if active == 'notifications' %}active{% endif %}">
+
+    <i class="fa-solid fa-bell"></i>
+
+    Notifications
+
+</a>
+<a href="{{ url_for('messages_page') }}"
+   class="nav-link {% if active == 'messages' %}active{% endif %}">
+
+    <i class="fa-solid fa-comments"></i>
+
+    Messages
+
+</a>
+<a href="{{ url_for('files_page') }}"
+   class="nav-link {{ 'active' if active == 'files' else '' }}">
+
+    <i class="fa-solid fa-folder-open"></i>
+
+    <span>Files</span>
+
+</a>
+
+
+{% if g.current_user.role in ['admin', 'hr'] %}
+
+    <a href="{{ url_for('send_notification') }}"
+       class="nav-link {% if active == 'send-notification' %}active{% endif %}">
+
+        <i class="fa-solid fa-paper-plane"></i>
+
+        Send Notification
+
+    </a>
+
+{% endif %}
+{% endif %}
+<!-- PERSONAL LEAVE MANAGEMENT -->
+
+{% if g.current_user %}
+
+    {% if g.current_user.role in ['admin', 'hr'] %}
+
+        <p class="menu-heading">SELF SERVICE</p>
+
+        <a href="{{ url_for('account_my_leaves_page') }}"
+           class="nav-link {% if active == 'my-leaves' %}active{% endif %}">
+
+            <i class="fa-solid fa-calendar-days"></i>
+            My Leaves
+
+        </a>
+
+        <a href="{{ url_for('my_payslips') }}"
+   class="nav-link {% if active == 'my-payslips' %}active{% endif %}">
+
+    <i class="fa-solid fa-file-invoice-dollar"></i>
+
+    My Payslips
+
+</a>
+
+    {% elif g.current_user.employee_id is not none %}
+
+        <p class="menu-heading">SELF SERVICE</p>
+
+        <a href="{{ url_for('my_leaves_page') }}"
+           class="nav-link {% if active == 'my-leaves' %}active{% endif %}">
+
+            <i class="fa-solid fa-calendar-days"></i>
+            My Leaves
+
+        </a>
+        <a href="{{ url_for('my_payslips') }}"
+   class="nav-link {% if active == 'my-payslips' %}active{% endif %}">
+
+    <i class="fa-solid fa-file-invoice-dollar"></i>
+
+    My Payslips
+
+</a>
+
+
+    {% endif %}
+
+{% endif %}
+
+        <div class="sidebar-footer">
+            <span>Employee Management</span>
+            <small>Manage. Empower. Grow.</small>
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+
+    <main class="main-content">
+
+        <!-- TOPBAR -->
+
+        <header class="topbar">
+            {% if g.current_user.role in ['admin', 'hr'] %}
+
+            <form class="top-search"
+                  action="{{ url_for('search') }}"
+                  method="get">
+
+                <i class="fa-solid fa-magnifying-glass"></i>
+
+                <input type="search"
+                       name="q"
+                       placeholder="Search employees or projects"
+                       value="{{ request.args.get('q', '') }}">
+
+            </form>
+            {% endif %}
+            <!-- COMMON NOTIFICATIONS -->
+
+<div class="topbar-communications">
+ <a href="{{ url_for('messages_page') }}"
+   class="notification-bell topbar-message-link"
+   id="topbarMessagesLink"
+   title="Messages"
+   aria-label="Messages">
+
+    <i class="fa-solid fa-comment-dots"></i>
+
+    <span class="notification-count"
+          id="messageUnreadCount"
+          hidden>
+
+        0
+
+    </span>
+
+</a>
+
+
+    <details class="notification-dropdown"
+             id="notificationDropdown"
+
+             data-feed-url="{{ url_for('notification_feed') }}"
+
+             data-csrf-token="{{ csrf_token() }}">
+
+        <summary class="notification-bell"
+                 aria-label="Notifications">
+
+            <i class="fa-solid fa-bell"></i>
+
+            <span class="notification-count"
+                  id="notificationCount"
+                  hidden>
+
+                0
+
+            </span>
+
+        </summary>
+
+
+        <div class="notification-panel">
+
+            <div class="notification-panel-header">
+
+                <div>
+
+                    <h3>Notifications</h3>
+
+                    <small id="notificationUnreadText">
+
+                        Loading notifications...
+
+                    </small>
+
+                </div>
+
+                <button type="button"
+                        id="markAllNotifications"
+                        class="notification-read-btn"
+                        disabled>
+
+                    Mark all as read
+
+                </button>
+
+            </div>
+
+
+            <div id="notificationList"
+                 class="notification-list">
+
+                <div class="notification-empty">
+
+                    <i class="fa-solid fa-bell"></i>
+
+                    <p>Loading notifications...</p>
+
+                </div>
+
+            </div>
+
+
+           <div class="notification-panel-footer">
+
+    <a href="{{ url_for('notification_center') }}"
+       class="notification-view-all">
+
+        View All Notifications
+
+        <i class="fa-solid fa-arrow-right"></i>
+
+    </a>
+
+</div>
+
+        </div>
+
+    </details>
+
+</div>
+
+            <!-- PROFILE DROPDOWN -->
+
+            <details class="profile-dropdown">
+
+                <summary class="admin-profile">
+
+                   <div class="nav-profile-avatar">
+
+    <span class="nav-profile-initial">
+        {{ g.current_user.username[0]|upper }}
+    </span>
+
+    <img src="{{ url_for('my_profile_photo_image') }}"
+         alt="Profile photo"
+         onerror="this.style.display='none';">
+
+</div>
+
+                    <div>
+                        <strong>
+                            {{ g.current_user.username | title }}
+                        </strong>
+
+                        <small>
+                            {{ g.current_user.role | upper }}
+                        </small>
+                    </div>
+
+                    <i class="fa-solid fa-chevron-down dropdown-arrow"></i>
+
+                </summary>
+
+                <div class="profile-menu">
+
+                    <div class="profile-menu-header">
+
+                        <strong>Signed in as</strong>
+
+                        <small>{{ session.get('username') }}</small>
+
+                    </div>
+            <!-- CHANGE PROFILE PHOTO -->
+
+<form method="POST"
+      enctype="multipart/form-data"
+      action="{{ url_for('upload_profile_photo') }}"
+      class="nav-photo-form">
+
+    <input type="hidden"
+           name="csrf_token"
+           value="{{ csrf_token() }}">
+
+    <input type="file"
+           name="profile_photo"
+           id="navPhotoInput"
+           accept="image/jpeg,image/png"
+           hidden
+           onchange="if(this.files.length) this.form.requestSubmit();">
+
+    <button type="button"
+            class="nav-photo-action"
+            onclick="document.getElementById('navPhotoInput').click();">
+
+        <i class="fa-solid fa-camera"></i>
+        Upload / Change Photo
+
+    </button>
+
+</form>
+
+
+<!-- REMOVE PROFILE PHOTO -->
+
+<form method="POST"
+      action="{{ url_for('remove_profile_photo') }}"
+      class="nav-photo-form"
+      onsubmit="return confirm('Remove your profile photo?');">
+
+    <input type="hidden"
+           name="csrf_token"
+           value="{{ csrf_token() }}">
+
+    <button type="submit"
+            class="nav-photo-action nav-photo-remove">
+
+        <i class="fa-solid fa-trash"></i>
+        Remove Photo
+
+    </button>
+
+</form>
+                    <form method="POST"
+                          action="{{ url_for('logout') }}">
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+                        <button type="submit" class="logout-btn">
+
+                            <i class="fa-solid fa-right-from-bracket"></i>
+
+                            Logout
+
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </details>
+
+        </header>
+
+
+        <!-- FLASH MESSAGES -->
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+
+            {% for category, message in messages %}
+
+                <div class="notification {{ category }}">
+                    {{ message }}
+                </div>
+
+            {% endfor %}
+
+        {% endwith %}
+
+
+        <!-- PAGE CONTENT -->
+
+        {% block content %}{% endblock %}
+
+
+        <!-- REUSABLE DRAFT MODAL -->
+
+        {% block draft_modal %}{% endblock %}
+
+
+        <!-- FOOTER -->
+
+        <footer class="dashboard-footer">
+            EmpManage © 2026 | Employee Management System
+        </footer>
+
+    </main>
+
+</div>
+
+
+<!-- PAGE-SPECIFIC JAVASCRIPT -->
+
+{% block scripts %}{% endblock %}
+
+
+<!-- BROWSER BACK BUTTON PROTECTION -->
+
+<script>
+
+    window.addEventListener("pageshow", function(event) {
+
+        const navigation =
+            performance.getEntriesByType("navigation")[0];
+
+        if (event.persisted ||
+            (navigation && navigation.type === "back_forward")) {
+
+            window.location.reload();
+
+        }
+
+    });
+
+</script>
+<script src="{{ url_for('static', filename='js/notifications.js') }}"
+        defer></script>
+
+<!-- LIVE NOTIFICATION POPUPS -->
+
+{% if g.current_user is defined and g.current_user %}
+
+<div id="liveToastContainer"
+     class="live-toast-container"
+
+     data-user-id="{{ g.current_user['user_id'] }}"
+
+     data-messages-url="{{ url_for('messages_page') }}"
+
+     data-files-url="{{ url_for('files_page') }}"
+
+     data-notifications-url="{{ url_for('notification_center') }}"
+
+     data-open-url="{{ url_for('open_notification') }}"
+
+     data-csrf-token="{{ csrf_token() }}"
+
+     role="region"
+
+     aria-label="Live notifications"
+
+     aria-live="polite">
+
+</div>
+
+{% endif %}
+<script src="{{ url_for(
+    'static',
+    filename='js/required-fields.js'
+) }}" defer></script>
+
+<script src="{{ url_for('static', filename='js/leave-policy-wizard.js') }}?v=4" defer></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const sidebar = document.getElementById("mainSidebar");
+
+        if (!sidebar) return;
+
+        // Restore previous sidebar scroll position
+        const savedPosition = sessionStorage.getItem("sidebarScroll");
+
+        if (savedPosition !== null) {
+            sidebar.scrollTop = Number(savedPosition);
+        }
+
+        // Save sidebar position while scrolling
+        sidebar.addEventListener("scroll", function () {
+            sessionStorage.setItem(
+                "sidebarScroll",
+                sidebar.scrollTop
+            );
+        });
+
+        // Save position before navigating
+        sidebar.addEventListener("click", function (event) {
+            if (event.target.closest("a")) {
+                sessionStorage.setItem(
+                    "sidebarScroll",
+                    sidebar.scrollTop
+                );
+            }
+        });
+
+    });
+</script>
+</body>
+</html>

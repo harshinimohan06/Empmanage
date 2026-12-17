@@ -1,0 +1,366 @@
+{% extends "base.html" %}
+
+{% block title %}
+Manage Roles | EmpManage
+{% endblock %}
+
+{% block content %}
+
+<section class="page-header">
+
+    <div>
+
+        <h1>Manage Roles</h1>
+
+        <p>
+            Manage employee promotions and managerial access.
+        </p>
+
+    </div>
+
+</section>
+
+
+{% include "partials/errors.html" %}
+
+
+<div class="manager-role-stats">
+
+    <div class="manager-role-stat">
+
+        <i class="fa-solid fa-users"></i>
+
+        <p>Eligible Employees</p>
+
+        <h2>{{ eligible_employees | length }}</h2>
+
+    </div>
+
+    <div class="manager-role-stat">
+
+        <i class="fa-solid fa-user-shield"></i>
+
+        <p>Managers</p>
+
+        <h2>{{ managers | length }}</h2>
+
+    </div>
+
+</div>
+
+
+<section class="dashboard-card manager-role-card">
+
+    <h2>
+
+        <i class="fa-solid fa-user-tie"></i>
+
+        Promote Employee to Manager
+
+    </h2>
+
+    <p class="manager-role-description">
+
+        Promote an existing employee without creating
+        a new account.
+
+    </p>
+
+
+    <form method="POST"
+          action="{{ url_for('manage_roles') }}"
+          id="promotionForm">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <input type="hidden"
+               name="action"
+               value="promote">
+
+
+        <div class="role-form-group">
+
+            <label for="promotionEmployee">
+                Select Employee
+            </label>
+
+            <select name="user_id"
+                    id="promotionEmployee"
+                    required>
+
+                <option value="">
+                    Choose an employee
+                </option>
+
+                {% for employee in eligible_employees %}
+
+                <option value="{{ employee[0] }}">
+
+                    {{ employee[2] }}
+                    — ID: {{ employee[1] }}
+
+                </option>
+
+                {% endfor %}
+
+            </select>
+
+        </div>
+
+
+        <div class="role-form-group">
+
+            <label>New Role</label>
+
+            <div class="manager-role-preview">
+
+                <i class="fa-solid fa-user-shield"></i>
+
+                Manager
+
+            </div>
+
+        </div>
+
+
+        <div class="role-form-group">
+
+            <label for="promotionPassword">
+
+                Administrator Password
+
+            </label>
+
+            <input type="password"
+                   name="admin_password"
+                   id="promotionPassword"
+                   placeholder="Enter administrator password"
+                   autocomplete="current-password"
+                   required>
+
+        </div>
+
+
+        <div class="manager-role-warning">
+
+            <i class="fa-solid fa-circle-info"></i>
+
+            Manager login will remain unavailable
+            until workspace setup is completed.
+
+        </div>
+
+
+        <button type="submit"
+                class="manager-promote-btn"
+                {% if not eligible_employees %}
+                    disabled
+                {% endif %}>
+
+            <i class="fa-solid fa-user-plus"></i>
+
+            Promote to Manager
+
+        </button>
+
+    </form>
+
+</section>
+
+
+<section class="dashboard-card manager-role-card">
+
+    <h2>
+
+        <i class="fa-solid fa-users-gear"></i>
+
+        Existing Managers
+
+    </h2>
+
+
+    <div class="manager-table-scroll">
+
+        <table class="manager-role-table">
+
+            <thead>
+
+                <tr>
+
+                    <th>Employee ID</th>
+
+                    <th>Employee Name</th>
+
+                    <th>Username</th>
+
+                    <th>Role</th>
+
+                    <th>Account Status</th>
+
+                    <th>Workspace</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for manager in managers %}
+
+                <tr>
+
+                    <td>{{ manager[1] }}</td>
+
+                    <td>{{ manager[2] }}</td>
+
+                    <td>{{ manager[3] }}</td>
+
+                    <td>
+
+                        <span class="manager-role-badge">
+                            Manager
+                        </span>
+
+                    </td>
+
+                    <td>
+
+                        {% if manager[4]
+                              and manager[5] == 'active' %}
+
+                            Active
+
+                        {% else %}
+
+                            Inactive
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>Setup Pending</td>
+
+                </tr>
+
+                {% else %}
+
+                <tr>
+
+                    <td colspan="6"
+                        class="manager-empty-state">
+
+                        No managers have been assigned yet.
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+
+{% if managers %}
+
+<section class="dashboard-card manager-role-card">
+
+    <h2>
+
+        <i class="fa-solid fa-user-pen"></i>
+
+        Restore Employee Role
+
+    </h2>
+
+    <p class="manager-role-description">
+
+        Change a manager back to an employee after
+        removing their managerial assignments.
+
+    </p>
+
+
+    <form method="POST"
+          action="{{ url_for('manage_roles') }}">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <input type="hidden"
+               name="action"
+               value="demote">
+
+
+        <div class="role-form-group">
+
+            <label for="restoreManager">
+
+                Select Manager
+
+            </label>
+
+            <select name="user_id"
+                    id="restoreManager"
+                    required>
+
+                <option value="">
+                    Choose a manager
+                </option>
+
+                {% for manager in managers %}
+
+                <option value="{{ manager[0] }}">
+
+                    {{ manager[2] }}
+                    — ID: {{ manager[1] }}
+
+                </option>
+
+                {% endfor %}
+
+            </select>
+
+        </div>
+
+
+        <div class="role-form-group">
+
+            <label for="restorePassword">
+
+                Administrator Password
+
+            </label>
+
+            <input type="password"
+                   name="admin_password"
+                   id="restorePassword"
+                   autocomplete="current-password"
+                   placeholder="Enter administrator password"
+                   required>
+
+        </div>
+
+
+        <button type="submit"
+                class="manager-restore-btn">
+
+            Restore Employee Role
+
+        </button>
+
+    </form>
+
+</section>
+
+{% endif %}
+
+{% endblock %}
