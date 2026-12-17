@@ -2,7 +2,9 @@
 
 A role-based HR and workforce management web application built with Python, Flask and PostgreSQL. EmpManage brings employee records, organizational structure, projects, attendance, leave, timesheets, internal communication and monthly payroll into one application.
 
-**Project status:** Local prototype. The core payroll lifecycle has been exercised with demonstration records, including submission, approval, payment recording, payslip publishing and report downloads. Public deployment is planned, not completed. See [Known limitations](#known-limitations) before using the application with real personnel data.
+**Live application:** [EmpManage on Vercel](https://empmanage-woad.vercel.app)
+
+**Project status:** Deployed portfolio demonstration on Vercel with a separate Neon PostgreSQL database. The core payroll lifecycle has been exercised locally with demonstration records, including submission, approval, payment recording, payslip publishing and report downloads. Online workflow testing is still pending. See [Known limitations](#known-limitations) before using the application with real personnel data. Public visitors may access the login page; accounts are provisioned by an administrator.
 
 ## Documentation
 
