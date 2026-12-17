@@ -1,0 +1,739 @@
+{% extends "base.html" %}
+
+{% block title %}
+Daily Timesheet Approval | EmpManage
+{% endblock %}
+
+{% block content %}
+
+<div class="daily-review-workspace">
+
+    <header class="dr-header">
+
+        <h1>
+            {{ 'Team Timesheets' if is_manager
+                else 'Timesheet Approvals' }}
+        </h1>
+
+        <p>Review and approve daily work submissions.</p>
+
+    </header>
+
+
+    <!-- APPROVAL TABS -->
+
+    <div class="dr-tabs">
+
+        <a href="{{ url_for('review_daily_timesheets') }}"
+           class="dr-tab active">
+
+            <i class="fa-solid fa-calendar-day"></i>
+            Daily Approval
+
+        </a>
+
+        <a href="{{ url_for('review_timesheets') }}"
+           class="dr-tab">
+
+            <i class="fa-solid fa-calendar-week"></i>
+            Weekly Approval
+
+        </a>
+
+    </div>
+
+
+    <!-- DATE FILTER -->
+
+    <section class="dr-card">
+
+        <form method="GET"
+              action="{{ url_for('review_daily_timesheets') }}"
+              class="dr-filter">
+
+            <div>
+
+                <label>Select Date</label>
+
+                <input type="date"
+                       name="date"
+                       value="{{ selected_date.isoformat() }}"
+                       max="{{ current_date.isoformat() }}"
+                       required>
+
+            </div>
+
+            <button type="submit" class="dr-primary">
+
+                <i class="fa-solid fa-filter"></i>
+                View Timesheets
+
+            </button>
+
+            <a href="{{ url_for('review_daily_timesheets') }}"
+               class="dr-today">
+
+                Today
+
+            </a>
+
+        </form>
+
+    </section>
+
+
+    <!-- SUMMARY CARDS -->
+
+    <div class="dr-summary">
+
+        <div class="dr-stat">
+            <i class="fa-solid fa-file-lines"></i>
+            <span>Total Submissions</span>
+            <strong>{{ daily_timesheets | length }}</strong>
+        </div>
+
+        <div class="dr-stat pending">
+            <i class="fa-solid fa-clock"></i>
+            <span>Pending Approval</span>
+
+            <strong>
+                {{ daily_timesheets
+                    | selectattr('status', 'equalto', 'submitted')
+                    | list | length }}
+            </strong>
+
+        </div>
+
+        <div class="dr-stat approved">
+            <i class="fa-solid fa-circle-check"></i>
+            <span>Approved</span>
+
+            <strong>
+                {{ daily_timesheets
+                    | selectattr('status', 'equalto', 'approved')
+                    | list | length }}
+            </strong>
+
+        </div>
+
+        <div class="dr-stat rejected">
+            <i class="fa-solid fa-circle-xmark"></i>
+            <span>Rejected</span>
+
+            <strong>
+                {{ daily_timesheets
+                    | selectattr('status', 'equalto', 'rejected')
+                    | list | length }}
+            </strong>
+
+        </div>
+
+    </div>
+
+
+    <!-- EMPLOYEE DAILY TIMESHEETS -->
+
+    <section class="dr-card">
+
+        <h2>
+            {{ selected_date.strftime('%A, %d %B %Y') }}
+        </h2>
+
+        <p class="dr-description">
+            Select an employee to review their work entries.
+        </p>
+
+
+        {% for sheet in daily_timesheets %}
+
+        <details class="dr-employee">
+
+            <summary>
+
+                <div class="dr-employee-info">
+
+                    <div class="dr-avatar">
+                        {{ sheet.name[0] | upper }}
+                    </div>
+
+                    <div>
+
+                        <strong>{{ sheet.name }}</strong>
+
+                        <small>
+                            {{ sheet.entries | length }}
+                            work entries
+                        </small>
+
+                    </div>
+
+                </div>
+
+                <div class="dr-hours">
+
+                    {{ sheet.minutes // 60 }}h
+                    {{ sheet.minutes % 60 }}m
+
+                </div>
+
+                <span class="dr-status dr-{{ sheet.status }}">
+
+                    {% if sheet.status == 'submitted' %}
+                        Pending Approval
+                    {% else %}
+                        {{ sheet.status | title }}
+                    {% endif %}
+
+                </span>
+
+                <i class="fa-solid fa-chevron-down"></i>
+
+            </summary>
+
+
+            <div class="dr-employee-content">
+
+                <!-- DAILY WORK ENTRIES -->
+
+                <div class="dr-table-wrapper">
+
+                    <table>
+
+                        <thead>
+
+                            <tr>
+                                <th>Activity</th>
+                                <th>Project</th>
+                                <th>Task Description</th>
+                                <th>Duration</th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            {% for entry in sheet.entries %}
+
+                            <tr>
+
+                                <td>{{ entry[0] | title }}</td>
+
+                                <td>{{ entry[1] }}</td>
+
+                                <td>{{ entry[2] }}</td>
+
+                                <td>
+                                    {{ entry[3] // 60 }}h
+                                    {{ entry[3] % 60 }}m
+                                </td>
+
+                            </tr>
+
+                            {% else %}
+
+                            <tr>
+                                <td colspan="4">
+                                    No work entries available.
+                                </td>
+                            </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+
+                <div class="dr-total">
+
+                    <strong>Total Daily Hours</strong>
+
+                    <strong>
+                        {{ sheet.minutes // 60 }}h
+                        {{ sheet.minutes % 60 }}m
+                    </strong>
+
+                </div>
+
+
+                {% if sheet.remarks %}
+
+                <div class="dr-remarks">
+
+                    <strong>Reviewer Remarks:</strong>
+
+                    <p>{{ sheet.remarks }}</p>
+
+                </div>
+
+                {% endif %}
+
+
+                <!-- APPROVAL FORM -->
+
+                {% if sheet.can_review %}
+
+                <form method="POST"
+                      action="{{ url_for(
+                          'review_daily_timesheets',
+                          date=selected_date.isoformat()
+                      ) }}"
+                      class="dr-review-form">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <input type="hidden"
+                           name="daily_review_id"
+                           value="{{ sheet.id }}">
+
+                    <input type="hidden"
+                           name="submitted_version"
+                           value="{{ sheet.submitted_at.isoformat()
+                               if sheet.submitted_at else '' }}">
+
+                    <label>Reviewer Remarks</label>
+
+                    <textarea name="remarks"
+                              rows="3"
+                              maxlength="1000"
+                              placeholder="Optional for approval. Required for rejection."></textarea>
+
+
+                    <div class="dr-actions">
+
+                        <button type="submit"
+                                name="decision"
+                                value="rejected"
+                                class="dr-reject"
+                                onclick="return validateDailyReview(this)">
+
+                            <i class="fa-solid fa-xmark"></i>
+                            Reject
+
+                        </button>
+
+                        <button type="submit"
+                                name="decision"
+                                value="approved"
+                                class="dr-approve"
+                                onclick="return validateDailyReview(this)">
+
+                            <i class="fa-solid fa-check"></i>
+                            Approve Daily Timesheet
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+                {% endif %}
+
+            </div>
+
+        </details>
+
+        {% else %}
+
+        <div class="dr-empty">
+
+            <i class="fa-solid fa-calendar-check"></i>
+
+            <h3>No daily timesheets</h3>
+
+            <p>
+                No submitted daily timesheets are available
+                for the selected date.
+            </p>
+
+        </div>
+
+        {% endfor %}
+
+    </section>
+
+</div>
+
+
+<script>
+
+function validateDailyReview(button) {
+
+    const form = button.closest("form");
+
+    const remarks = form.querySelector(
+        '[name="remarks"]'
+    ).value.trim();
+
+    if (button.value === "rejected") {
+
+        if (!remarks) {
+
+            alert("Enter a reason for rejection.");
+
+            return false;
+
+        }
+
+        return confirm(
+            "Reject this daily timesheet?"
+        );
+
+    }
+
+    return confirm(
+        "Approve this daily timesheet?"
+    );
+
+}
+
+</script>
+
+
+<style>
+
+.daily-review-workspace {
+    color: #1e293b;
+}
+
+.dr-header {
+    margin-bottom: 24px;
+}
+
+.dr-header h1 {
+    margin-bottom: 8px;
+    font-size: 28px;
+}
+
+.dr-header p,
+.dr-description {
+    color: #64748b;
+}
+
+.dr-tabs {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.dr-tab {
+    text-decoration: none;
+    color: #64748b;
+    padding: 14px 20px;
+    font-weight: 600;
+    border-bottom: 3px solid transparent;
+}
+
+.dr-tab.active {
+    color: #ea580c;
+    border-bottom-color: #ea580c;
+}
+
+.dr-tab:hover {
+    background: #fff7ed;
+    color: #ea580c;
+}
+
+.dr-card {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 24px;
+}
+
+.dr-card h2 {
+    font-size: 20px;
+    margin-top: 0;
+}
+
+.dr-filter {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.dr-filter label,
+.dr-review-form label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.dr-filter input {
+    padding: 10px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    margin: 0;
+}
+
+.dr-primary {
+    background: #ea580c;
+    color: white;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 7px;
+    cursor: pointer;
+    width: auto;
+    margin: 0;
+}
+
+.dr-today {
+    color: #475569;
+    text-decoration: none;
+    background: #f1f5f9;
+    padding: 12px 18px;
+    border-radius: 7px;
+}
+
+.dr-summary {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.dr-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+}
+
+.dr-stat i {
+    font-size: 22px;
+    color: #64748b;
+}
+
+.dr-stat span {
+    font-size: 13px;
+    color: #64748b;
+}
+
+.dr-stat strong {
+    font-size: 28px;
+}
+
+.dr-stat.pending i {
+    color: #d97706;
+}
+
+.dr-stat.approved i {
+    color: #16a34a;
+}
+
+.dr-stat.rejected i {
+    color: #dc2626;
+}
+
+.dr-employee {
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    margin-top: 16px;
+    overflow: hidden;
+}
+
+.dr-employee summary {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+    padding: 18px;
+    cursor: pointer;
+    background: #f8fafc;
+    list-style: none;
+}
+
+.dr-employee summary::-webkit-details-marker {
+    display: none;
+}
+
+.dr-employee-info {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 12px;
+}
+
+.dr-employee-info small {
+    display: block;
+    color: #64748b;
+    margin-top: 5px;
+}
+
+.dr-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: #ffedd5;
+    color: #c2410c;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.dr-hours {
+    font-weight: 600;
+}
+
+.dr-status {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 6px;
+}
+
+.dr-submitted {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.dr-approved {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.dr-rejected {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.dr-employee-content {
+    padding: 20px;
+}
+
+.dr-table-wrapper {
+    overflow-x: auto;
+}
+
+.dr-table-wrapper table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.dr-table-wrapper th,
+.dr-table-wrapper td {
+    padding: 13px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.dr-table-wrapper th {
+    color: #64748b;
+    font-size: 13px;
+    background: #f8fafc;
+}
+
+.dr-total {
+    display: flex;
+    justify-content: space-between;
+    padding: 16px;
+    margin-top: 12px;
+    background: #f8fafc;
+    border-radius: 8px;
+}
+
+.dr-review-form,
+.dr-filter {
+    background: transparent;
+    box-shadow: none;
+    border: none;
+    padding: 0;
+    max-width: none;
+    margin: 0;
+}
+
+.dr-review-form {
+    margin-top: 24px;
+}
+
+.dr-review-form textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    resize: vertical;
+}
+
+.dr-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.dr-actions button {
+    padding: 12px 20px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-weight: 600;
+    width: auto;
+    margin: 0;
+}
+
+.dr-reject {
+    color: #dc2626;
+    background: #fff;
+    border: 1px solid #dc2626;
+}
+
+.dr-approve {
+    background: #16a34a;
+    color: white;
+    border: 1px solid #16a34a;
+}
+
+.dr-remarks {
+    background: #fff7ed;
+    color: #9a3412;
+    padding: 15px;
+    margin-top: 20px;
+    border-radius: 8px;
+}
+
+.dr-empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: #64748b;
+}
+
+.dr-empty i {
+    font-size: 38px;
+    color: #cbd5e1;
+}
+
+@media (max-width: 900px) {
+    .dr-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 500px) {
+    .dr-summary {
+        grid-template-columns: 1fr;
+    }
+
+    .dr-tab {
+        padding: 12px;
+    }
+}
+
+</style>
+
+{% endblock %}

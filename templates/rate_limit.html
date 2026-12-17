@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Too Many Attempts | EmpManage</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/error.css') }}">
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+
+<body>
+
+    <div class="error-card">
+
+        <div class="error-icon">
+            <i class="fa-solid fa-clock"></i>
+        </div>
+
+        <p class="error-code">429 — Too Many Requests</p>
+
+        <h1>Too many login attempts</h1>
+
+        <p class="description">
+            For your account's security, login attempts
+            have been temporarily restricted.
+        </p>
+
+        <div class="error-reason">
+            Please try again in one minute.
+        </div>
+
+        <a href="{{ url_for('login') }}" class="return-btn">
+            Return to Login
+        </a>
+
+        <p class="footer">
+            EmpManage | Secure Workforce Management
+        </p>
+
+    </div>
+
+</body>
+</html>

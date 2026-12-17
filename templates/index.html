@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | EmpManage{% endblock %}
+{% block content %}
+<section class="welcome-section">
+    <div>
+        <h1>Welcome to EmpManage</h1>
+        <p>Headcount, project load, and records that need attention.</p>
+    </div>
+    <div class="date-display">
+        <i class="fa-regular fa-calendar"></i>
+        <span id="current-date"></span>
+    </div>
+</section>
+
+<section class="stats-grid">
+    <a class="stat-card blue" href="{{ url_for('view_employees') }}">
+        <div class="stat-icon"><i class="fa-solid fa-users"></i></div>
+        <h2>{{ stats.employees }}</h2>
+        <p> Active Employees</p>
+    </a>
+    <a class="stat-card orange" href="{{ url_for('view_projects') }}">
+        <div class="stat-icon"><i class="fa-solid fa-folder-open"></i></div>
+        <h2>{{ stats.projects }}</h2>
+        <p>Projects</p>
+    </a>
+    <a class="stat-card green" href="{{ url_for('view_emp_projects') }}">
+        <div class="stat-icon"><i class="fa-solid fa-diagram-project"></i></div>
+        <h2>{{ stats.assignments }}</h2>
+        <p>Assignments</p>
+    </a>
+    <div class="stat-card purple">
+        <div class="stat-icon"><i class="fa-solid fa-indian-rupee-sign"></i></div>
+        <h2>{{ stats.payroll | inr }}</h2>
+        <p>Payroll total</p>
+    </div>
+</section>
+
+
+
+<section class="dashboard-grid">
+    <div class="dashboard-card">
+        <div class="card-heading"><h2>Needs attention</h2></div>
+        {% if not stats.unassigned and not stats.missing_personal and not stats.ending %}
+            <p class="muted">Every employee has personal details and a project, and nothing ends in the next 30 days.</p>
+        {% endif %}
+        {% if stats.missing_personal %}
+            <h3 class="subhead">Missing personal details</h3>
+            <ul class="plain-list">
+                {% for person in stats.missing_personal %}
+                <li><a href="{{ url_for('employee_profile', employee_id=person[0]) }}">{{ person[1] }}</a></li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+        {% if stats.unassigned %}
+            <h3 class="subhead">No project</h3>
+            <ul class="plain-list">
+                {% for person in stats.unassigned %}
+                <li><a href="{{ url_for('employee_profile', employee_id=person[0]) }}">{{ person[1] }}</a></li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+        {% if stats.ending %}
+            <h3 class="subhead">Ending within 30 days</h3>
+            <ul class="plain-list">
+                {% for project in stats.ending %}
+                <li>{{ project[1] }} · {{ project[2] | pretty_date }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+
+    <div class="dashboard-card">
+        <div class="card-heading">
+            <h2>Recent joiners</h2>
+            <a href="{{ url_for('view_employees') }}">View all</a>
+        </div>
+        {% if stats.recent %}
+        <ul class="plain-list">
+            {% for person in stats.recent %}
+            <li>
+                <a href="{{ url_for('employee_profile', employee_id=person[0]) }}">{{ person[1] }}</a>
+                <span>{{ person[2] | pretty_date }}</span>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="muted">No employees yet.</p>
+        {% endif %}
+        <div class="action-grid" style="margin-top: 18px;">
+            <a href="{{ url_for('add_employee') }}" class="action-item">
+                <i class="fa-solid fa-user-plus"></i><span>Add employee</span>
+            </a>
+            <a href="{{ url_for('projects') }}" class="action-item">
+                <i class="fa-solid fa-folder-plus"></i><span>Add project</span>
+            </a>
+            <a href="{{ url_for('employee_projects') }}" class="action-item">
+                <i class="fa-solid fa-diagram-project"></i><span>Assign project</span>
+            </a>
+            <a href="{{ url_for('personal_details') }}" class="action-item">
+                <i class="fa-solid fa-id-card"></i><span>Add personal details</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="dashboard-card dashboard-span">
+        <div class="card-heading">
+            <h2>Project load</h2>
+            <a href="{{ url_for('view_projects') }}">View projects</a>
+        </div>
+        {% if stats.workload %}
+            {% for project in stats.workload %}
+            <div class="bar-row">
+                <span>{{ project[1] }}</span>
+                <div class="bar"><i style="width: {{ (project[2] / stats.max_load * 100)|round(0, 'floor') }}%"></i></div>
+                <strong>{{ project[2] }}</strong>
+            </div>
+            {% endfor %}
+        {% else %}
+            <p class="muted">No projects yet.</p>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById("current-date").textContent = new Date().toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric"
+});
+</script>
+{% endblock %}

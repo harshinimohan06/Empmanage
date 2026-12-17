@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Delete Project | EmpManage{% endblock %}
+{% block content %}
+<section class="page-header">
+    <h1>Delete project</h1>
+    <p>Unassign every employee before deleting the project. Deletion asks for the admin password.</p>
+</section>
+<form class="page-card" method="post" action="{{ url_for('delete_project') }}" id="deleteProjectForm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="pid">Project</label>
+    <select id="pid" name="pid" required>
+        <option value="">Select project</option>
+        {% for project in projects %}
+        <option value="{{ project[0] }}">{{ project[0] }} — {{ project[1] }}</option>
+        {% endfor %}
+    </select>
+    <input type="hidden" name="admin_password" id="adminPassword">
+    <button type="button" class="danger-btn" onclick="openPasswordModal()">Delete project</button>
+</form>
+<div id="passwordModal" class="modal-overlay">
+    <div class="password-modal">
+        <div class="modal-icon"><i class="fa-solid fa-shield-halved"></i></div>
+        <h2>Admin verification</h2>
+        <p>Enter the admin password to confirm deletion.</p>
+        <input type="password" id="popupPassword" placeholder="Admin password">
+        <div class="modal-buttons">
+            <button type="button" class="cancel-btn" onclick="closePasswordModal()">Cancel</button>
+            <button type="button" class="confirm-btn" onclick="confirmProjectDelete()">Confirm delete</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function openPasswordModal() {
+    if (!document.getElementById("pid").value) {
+        alert("Select a project first.");
+        return;
+    }
+    document.getElementById("passwordModal").style.display = "flex";
+    document.getElementById("popupPassword").focus();
+}
+function closePasswordModal() {
+    document.getElementById("passwordModal").style.display = "none";
+    document.getElementById("popupPassword").value = "";
+}
+function confirmProjectDelete() {
+    const password = document.getElementById("popupPassword").value;
+    if (!password) {
+        alert("Enter the admin password.");
+        return;
+    }
+    if (!confirm("Permanently delete this project?")) return;
+    document.getElementById("adminPassword").value = password;
+    document.getElementById("deleteProjectForm").submit();
+}
+</script>
+{% endblock %}

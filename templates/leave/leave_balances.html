@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+{% block title %}Leave Balances | EmpManage{% endblock %}
+{% block content %}
+<div id="leaveBalancesWorkspace" class="lb-dashboard">
+    <header class="lb-header">
+        <div>
+            <p class="lb-eyebrow">Leave management</p>
+            <h1>Leave Balances</h1>
+            <p>Monitor employee leave entitlements and credits for {{ selected_year }}.</p>
+        </div>
+        <a class="lb-secondary" href="{{ url_for('leave_types_page') }}"><i class="fa-solid fa-gear" aria-hidden="true"></i> Leave Policies</a>
+    </header>
+
+    <div class="lb-stat-grid">
+        {% for icon, label, value, note in [
+            ('users', 'Employees with Balances', dashboard_stats.total_employees, 'Unique employees'),
+            ('calendar-check', 'Automatic Balances', dashboard_stats.automatic_balances, 'Accrual-managed records'),
+           ('calendar-plus', 'Total Allocated Leave', '%.2f'|format(dashboard_stats.total_allocated), 'Total days allocated'),
+            ('calendar-days', 'Available Leave', '%.2f'|format(dashboard_stats.total_available), 'Total days across balances')
+        ] %}
+        <article class="lb-stat">
+            <span class="lb-stat-icon"><i class="fa-solid fa-{{ icon }}" aria-hidden="true"></i></span>
+            <div><p>{{ label }}</p><h2>{{ value }}</h2><small>{{ note }}</small></div>
+        </article>
+        {% endfor %}
+    </div>
+
+    <section class="lb-card" aria-labelledby="lbOverviewTitle">
+        <div class="lb-card-heading"><h2 id="lbOverviewTitle">Yearly Overview</h2><p>All balance records for {{ selected_year }}, regardless of table filters.</p></div>
+        <div class="lb-overview-grid">
+            {% for label, value in [('Allocated', dashboard_stats.total_allocated), ('Carried Forward', dashboard_stats.total_carried_forward), ('Used', dashboard_stats.total_used), ('Pending', dashboard_stats.total_pending)] %}
+            <div><span>{{ label }}</span><strong>{{ '%.2f'|format(value) }}</strong><small>days</small></div>
+            {% endfor %}
+        </div>
+      
+    </section>
+
+    <section class="lb-card" aria-labelledby="lbTableTitle">
+        <div class="lb-card-heading"><h2 id="lbTableTitle">Employee Leave Balances</h2><p>Search and filter the balance records below.</p></div>
+        <form id="leaveBalanceFilters" method="GET" action="{{ url_for('leave_balances_page') }}">
+            <div class="lb-field lb-search"><label for="lbSearch">Search employee</label><input type="search" id="lbSearch" name="search" value="{{ search }}" maxlength="100" placeholder="Name or employee ID"></div>
+            <div class="lb-field"><label for="lbYear">Leave year</label><select name="year" id="lbYear">{% for year in available_years %}<option value="{{ year }}" {% if year == selected_year %}selected{% endif %}>{{ year }}</option>{% endfor %}</select></div>
+            <div class="lb-field"><label for="lbDepartment">Department</label><select name="department_id" id="lbDepartment"><option value="">All departments</option>{% for id, name in departments %}<option value="{{ id }}" {% if id == selected_department %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
+            <div class="lb-field"><label for="lbLeaveType">Leave type</label><select name="leave_type_id" id="lbLeaveType"><option value="">All leave types</option>{% for id, name, code in leave_types %}<option value="{{ id }}" {% if id == selected_leave_type %}selected{% endif %}>{{ name }} ({{ code }})</option>{% endfor %}</select></div>
+
+            <div class="lb-filter-actions"><button type="submit" class="lb-primary"><i class="fa-solid fa-filter" aria-hidden="true"></i> Apply</button><a class="lb-secondary"
+   href="{{ url_for('leave_balances_page', year=selected_year) }}">
+
+    <i class="fa-solid fa-filter-circle-xmark"></i>
+    Clear Filters
+
+</a></div>
+        </form>
+        <div class="lb-results" aria-live="polite">Showing {{ filtered_count }} of {{ dashboard_stats.total_balances }} balance records</div>
+        <div class="lb-table-wrap" tabindex="0" role="region" aria-label="Employee leave balance table">
+            <table id="leaveBalanceDashboardTable">
+                <thead><tr><th scope="col">Employee</th><th scope="col">Department / Designation</th><th scope="col">Leave type</th><th scope="col">Allocated</th><th scope="col">Carry forward</th><th scope="col">Used</th><th scope="col">Pending</th><th scope="col">Available</th></tr></thead>
+                <tbody>
+                {% for b in dashboard_balances %}
+                    <tr>
+                        <td><strong>{{ b.employee_name }}</strong><small>ID: {{ b.employee_id }}{% if b.employment_status != 'active' %} · {{ b.employment_status|title }}{% endif %}</small></td>
+                        <td>{{ b.department_name }}<small>{{ b.designation_name }}</small></td>
+                        <td><strong>{{ b.leave_code }}</strong><small>{{ b.leave_name }}{% if not b.policy_active %} · Inactive{% endif %}</small></td>
+                        <td class="lb-number">{{ '%.2f'|format(b.allocated_days) }}</td>
+                        <td class="lb-number">{{ '%.2f'|format(b.carried_forward_days) }}</td>
+                        <td class="lb-number">{{ '%.2f'|format(b.used_days) }}</td>
+                        <td class="lb-number">{{ '%.2f'|format(b.pending_days) }}</td>
+                        <td class="lb-number lb-available">{{ '%.2f'|format(b.available_days) }}</td>
+                       
+                    </tr>
+                {% else %}
+                    <tr><td colspan="8" class="lb-empty"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i><strong>No matching leave balances</strong><small>Try another year or reset your filters.</small></td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <!-- LEAVE CREDIT TRANSACTION HISTORY -->
+
+<section class="lb-card" id="leaveCreditHistory">
+
+    <div class="lb-card-heading">
+
+        <h2>
+            <i class="fa-solid fa-clock-rotate-left"></i>
+            Leave Credit History
+        </h2>
+
+        <p>
+            Automatic leave credit transactions
+            for {{ selected_year }}.
+        </p>
+
+    </div>
+
+    <div class="lb-table-wrap">
+
+        <table id="leaveCreditHistoryTable">
+
+            <thead>
+
+                <tr>
+                    <th>Employee</th>
+                    <th>Leave Type</th>
+                    <th>Credit Period</th>
+                    <th>Frequency</th>
+                    <th>Scheduled Days</th>
+                    <th>Credited Days</th>
+                    <th>Status</th>
+                    <th>Recorded At</th>
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for transaction in credit_history %}
+
+                <tr>
+
+                    <td>
+
+                        <strong>
+                            {{ transaction.employee_name }}
+                        </strong>
+
+                        <small>
+                            ID: {{ transaction.employee_id }}
+                        </small>
+
+                    </td>
+
+                    <td>
+
+                        <strong>
+                            {{ transaction.leave_code }}
+                        </strong>
+
+                        <small>
+                            {{ transaction.leave_name }}
+                        </small>
+
+                    </td>
+
+                    <td>
+
+                        {{ transaction.period_start.strftime('%d %b %Y') }}
+
+                        <small>
+                            to {{ transaction.period_end.strftime('%d %b %Y') }}
+                        </small>
+
+                    </td>
+
+                    <td>
+
+                        {{ transaction.credit_frequency
+                           |replace('_', ' ')|title }}
+
+                    </td>
+
+                    <td class="lb-credit-number">
+
+                        {{ '%.2f'|format(transaction.scheduled_days) }}
+
+                    </td>
+
+                    <td class="lb-credit-number lb-credit-amount">
+
+                        +{{ '%.2f'|format(transaction.credited_days) }}
+
+                    </td>
+
+                    <td>
+
+                        <span class="lb-credit-status
+                            {% if transaction.credit_status == 'Credited' %}
+                                lb-credit-success
+                            {% elif transaction.credit_status == 'Partial' %}
+                                lb-credit-partial
+                            {% else %}
+                                lb-credit-zero
+                            {% endif %}">
+
+                            {{ transaction.credit_status }}
+
+                        </span>
+
+                    </td>
+
+                    <td>
+
+                        {{ transaction.created_at.strftime('%d %b %Y') }}
+
+                        <small>
+                            {{ transaction.created_at.strftime('%I:%M %p %z') }}
+                        </small>
+
+                    </td>
+
+                </tr>
+
+                {% else %}
+
+                <tr>
+
+                    <td colspan="8" class="lb-history-empty">
+
+                        <i class="fa-solid fa-clock-rotate-left"></i>
+
+                        <strong>
+                            No credit transactions found
+                        </strong>
+
+                        <small>
+                            Try another year or employee.
+                        </small>
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% if credit_history_has_more %}
+
+        <p class="lb-results">
+            Showing the latest 100 matching transactions.
+            Narrow your filters to view other records.
+        </p>
+
+    {% endif %}
+
+</section>
+</div>
+{% endblock %}
+{% block scripts %}
+    {{ super() }}
+    <script src="{{ url_for('static', filename='js/leave-balances-dashboard.js') }}"></script>
+{% endblock %}

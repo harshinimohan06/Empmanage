@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% block title %}{% if reassign_mode %}Reassign Project{% else %}Assign Project{% endif %} | EmpManage{% endblock %}
+{% block content %}
+<section class="page-header">
+    <h1>{% if reassign_mode %}Reassign project{% else %}Assign project{% endif %}</h1>
+    <p>The assigned date must fall between the project's start and end dates.</p>
+</section>
+{% include "partials/errors.html" %}
+
+{% if not reassign_mode %}
+<form class="page-card"
+      method="post"
+      action="{{ url_for('add_emp_project') }}"
+      data-draft-key="empmanage_draft_{{ g.current_user.user_id }}_assign"
+      data-draft-mode="save"
+      data-draft-fields="employee_id,pid,assigned_date,role"
+      data-draft-submitted="{{ 'true' if request.method == 'POST' else 'false' }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="employee_id">Employee</label>
+    <div class="autocomplete">
+        <input type="text" id="employee_id" name="employee_id" placeholder="Search ID or name" autocomplete="off" required
+               value="{{ form_data.get('employee_id', '') if form_data else '' }}">
+        <div id="employee-suggestions" class="suggestions"></div>
+    </div>
+
+    <label for="pid">Project</label>
+    <div class="autocomplete">
+        <input type="text" id="pid" name="pid" placeholder="Search ID or name" autocomplete="off" required
+               value="{{ form_data.get('pid', '') if form_data else '' }}">
+        <div id="project-suggestions" class="suggestions"></div>
+    </div>
+
+    <label for="assigned_date">Assigned date</label>
+    <input type="date" id="assigned_date" name="assigned_date" required
+           value="{{ form_data.get('assigned_date', '') if form_data else '' }}">
+
+    <label for="role">Role</label>
+    <select id="role" name="role" required>
+        {% include "partials/role_options.html" %}
+    </select>
+
+    <div id="staff-hints" class="hint-box"></div>
+    <button type="submit">Assign project</button>
+</form>
+{% else %}
+<form class="page-card"
+      method="post"
+      action="{{ url_for('reassign_project') }}"
+      data-draft-key="empmanage_draft_{{ g.current_user.user_id }}_reassign"
+      data-draft-mode="save"
+      data-draft-fields="employee_id,new_pid,assigned_date,role"
+      data-draft-submitted="{{ 'true' if request.method == 'POST' else 'false' }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="employee_id">Current assignment</label>
+    <select id="employee_id" name="employee_id" required>
+        <option value="">Select assignment</option>
+        {% for assignment in assignments %}
+        {% set token = assignment[0]|string + '|' + assignment[2]|string %}
+        <option value="{{ token }}" {% if form_data and form_data.get('employee_id') == token %}selected{% endif %}>
+            {{ assignment[1] }} — {{ assignment[3] }} ({{ assignment[5] }})
+        </option>
+        {% endfor %}
+    </select>
+
+    <label for="new_pid">New project</label>
+    <select id="new_pid" name="new_pid" required>
+        <option value="">Select project</option>
+        {% for project in projects %}
+        <option value="{{ project[0] }}" {% if form_data and form_data.get('new_pid') == project[0]|string %}selected{% endif %}>
+            {{ project[0] }} — {{ project[1] }}
+        </option>
+        {% endfor %}
+    </select>
+
+    <label for="assigned_date">Assigned date</label>
+    <input type="date" id="assigned_date" name="assigned_date" required
+           value="{{ form_data.get('assigned_date', '') if form_data else '' }}">
+
+    <label for="role">Role</label>
+    <select id="role" name="role" required>
+        {% include "partials/role_options.html" %}
+    </select>
+
+    <button type="submit">Reassign project</button>
+</form>
+{% endif %}
+
+
+
+{% endblock %}
+{% block draft_modal %}
+    {% include "partials/draft_modal.html" %}
+{% endblock %}
+{% block scripts %}
+{% if not reassign_mode %}
+<script>
+const employees = {{ employees | tojson }};
+const projects = {{ projects | tojson }};
+const hints = {{ staff_hints | tojson }};
+const employeeInput = document.getElementById("employee_id");
+const projectInput = document.getElementById("pid");
+const employeeSuggestions = document.getElementById("employee-suggestions");
+const projectSuggestions = document.getElementById("project-suggestions");
+const roleSelect = document.getElementById("role");
+const hintBox = document.getElementById("staff-hints");
+
+function bindSuggestions(input, container, rows, label) {
+    function show() {
+        const value = input.value.toLowerCase().trim();
+        container.innerHTML = "";
+        rows.filter(row =>
+            String(row[0]).toLowerCase().includes(value) ||
+            String(row[1]).toLowerCase().includes(value)
+        ).forEach(row => {
+            const item = document.createElement("div");
+            item.className = "suggestion-item";
+            item.textContent = row[0] + " — " + row[1];
+           item.addEventListener("click", function() {
+    input.value = row[0];
+    container.innerHTML = "";
+
+    input.dispatchEvent(
+        new Event("change", { bubbles: true })
+    );
+});
+            suggestionsAppend(container, item);
+        });
+    }
+    input.addEventListener("focus", show);
+    input.addEventListener("input", show);
+}
+
+function suggestionsAppend(container, item) {
+    container.appendChild(item);
+}
+
+bindSuggestions(employeeInput, employeeSuggestions, employees);
+bindSuggestions(projectInput, projectSuggestions, projects);
+
+function addHint(text, strong) {
+    const row = document.createElement("div");
+    if (strong) {
+        const title = document.createElement("strong");
+        title.textContent = text;
+        row.appendChild(title);
+    } else {
+        row.textContent = text;
+    }
+    hintBox.appendChild(row);
+}
+
+function renderHints() {
+    const role = roleSelect.value;
+    const matched = role ? hints.filter(person => person.roles.includes(role)) : [];
+    const unassigned = hints.filter(person => person.assignment_count === 0);
+    hintBox.textContent = "";
+    if (matched.length) {
+        addHint("People who already work as " + role, true);
+        matched.slice(0, 5).forEach(person => addHint(person.name + " (ID " + person.id + ")"));
+    }
+    if (unassigned.length) {
+        addHint("Not on a project", true);
+        unassigned.slice(0, 5).forEach(person => addHint(person.name + " (ID " + person.id + ")"));
+    }
+    if (!hintBox.childElementCount) {
+        hintBox.textContent = "Choose a role to see staffing suggestions from existing assignments.";
+    }
+}
+
+roleSelect.addEventListener("change", renderHints);
+renderHints();
+
+document.addEventListener("click", function(event) {
+    if (!event.target.closest(".autocomplete")) {
+        employeeSuggestions.innerHTML = "";
+        projectSuggestions.innerHTML = "";
+    }
+});
+</script>
+{% endif %}
+
+
+
+{% endblock %}

@@ -1,0 +1,302 @@
+{% extends "base.html" %}
+
+{% block title %}Designations | EmpManage{% endblock %}
+
+{% block content %}
+
+<section class="page-header">
+    <div>
+        <h1>Designations</h1>
+        <p>Manage job designations across departments</p>
+    </div>
+</section>
+
+<!-- ADD DESIGNATION -->
+
+{% if departments %}
+
+<form class="page-card"
+      method="post"
+      action="{{ url_for('designations') }}">
+
+    <input type="hidden"
+           name="csrf_token"
+           value="{{ csrf_token() }}">
+
+    <h2>Add Designation</h2>
+
+    <label for="department_id">Department</label>
+
+    <select id="department_id"
+            name="department_id"
+            required>
+
+        <option value="">Select Department</option>
+
+        {% for dept in departments %}
+
+        <option value="{{ dept[0] }}">
+            {{ dept[1] }}
+        </option>
+
+        {% endfor %}
+
+    </select>
+
+    <label for="designation_name">
+        Designation Name
+    </label>
+
+    <input type="text"
+           id="designation_name"
+           name="designation_name"
+           placeholder="Enter designation name"
+           maxlength="100"
+           required>
+
+    <button type="submit">
+        Add Designation
+    </button>
+
+</form>
+
+{% else %}
+
+<p class="empty-state">
+    Create or reactivate a department before adding designations.
+</p>
+
+{% endif %}
+
+
+<!-- DESIGNATION DIRECTORY -->
+
+<section class="dashboard-card" style="margin-top: 18px;">
+
+    <div class="card-heading">
+        <h2>Designation Directory</h2>
+        <span>{{ designations|length }} records</span>
+    </div>
+
+    {% if designations %}
+
+    <div class="table-wrap">
+
+        <table>
+
+            <tr>
+                <th>ID</th>
+                <th>Designation</th>
+                <th>Department</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+
+            {% for des in designations %}
+
+            <tr>
+
+                <td>{{ des[0] }}</td>
+
+                <td>{{ des[1] }}</td>
+
+                <td>{{ des[2] }}</td>
+
+                <!-- STATUS -->
+
+                <td>
+
+                    {% if not des[4] %}
+
+                    <span class="status-pill status-inactive">
+                        Department Inactive
+                    </span>
+
+                    {% elif des[3] %}
+
+                    <span class="status-pill status-active">
+                        Active
+                    </span>
+
+                    {% else %}
+
+                    <span class="status-pill status-inactive">
+                        Inactive
+                    </span>
+
+                    {% endif %}
+
+                </td>
+
+
+                <!-- ACTIONS -->
+
+                <td>
+
+                    <div class="department-actions">
+
+                        <!-- EDIT BUTTON -->
+
+                        <button type="button"
+                                class="dept-edit-btn"
+                                data-id="{{ des[0] }}"
+                                data-name="{{ des[1] }}"
+                                data-url="{{ url_for('edit_designation', designation_id=des[0]) }}"
+                                onclick="openDesignationModal(this)">
+
+                            <i class="fa-solid fa-pen"></i>
+                            Edit
+
+                        </button>
+
+
+                        <!-- DEACTIVATE / REACTIVATE -->
+
+                        {% if des[3] or des[4] %}
+
+                        <form method="post"
+                              action="{{ url_for('designation_status', designation_id=des[0]) }}"
+                              onsubmit="return confirm('Change this designation status?')">
+
+                            <input type="hidden"
+                                   name="csrf_token"
+                                   value="{{ csrf_token() }}">
+
+                            <input type="hidden"
+                                   name="action"
+                                   value="{{ 'deactivate' if des[3] else 'activate' }}">
+
+                            <button type="submit"
+                                    class="{{ 'dept-deactivate-btn' if des[3] else 'dept-reactivate-btn' }}">
+
+                                {{ "Deactivate" if des[3] else "Reactivate" }}
+
+                            </button>
+
+                        </form>
+
+                        {% else %}
+
+                        <small class="muted">
+                            Reactivate department first
+                        </small>
+
+                        {% endif %}
+
+                    </div>
+
+                </td>
+
+            </tr>
+
+            {% endfor %}
+
+        </table>
+
+    </div>
+
+    {% else %}
+
+    <p class="empty-state">
+        No designations available.
+    </p>
+
+    {% endif %}
+
+</section>
+
+
+<!-- EDIT DESIGNATION MODAL -->
+
+<dialog id="designationModal" class="department-modal">
+
+    <div class="card-heading">
+
+        <h2>Edit Designation</h2>
+
+        <button type="button"
+                class="modal-close"
+                aria-label="Close dialog"
+                onclick="closeDesignationModal()">
+
+            &times;
+
+        </button>
+
+    </div>
+
+    <form method="post" id="editDesignationForm">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <label for="edit_designation_name">
+            Designation Name
+        </label>
+
+        <input type="text"
+               id="edit_designation_name"
+               name="designation_name"
+               maxlength="100"
+               required>
+
+        <div class="department-modal-actions">
+
+            <button type="button"
+                    class="dept-cancel-btn"
+                    onclick="closeDesignationModal()">
+
+                Cancel
+
+            </button>
+
+            <button type="submit">
+                Save Changes
+            </button>
+
+        </div>
+
+    </form>
+
+</dialog>
+
+{% endblock %}
+
+
+<!-- JAVASCRIPT -->
+
+{% block scripts %}
+
+<script>
+
+function openDesignationModal(button) {
+
+    const name = button.dataset.name;
+
+    document.getElementById(
+        "edit_designation_name"
+    ).value = name;
+
+    document.getElementById(
+        "editDesignationForm"
+    ).action = button.dataset.url;
+
+    document.getElementById(
+        "designationModal"
+    ).showModal();
+
+}
+
+
+function closeDesignationModal() {
+
+    document.getElementById(
+        "designationModal"
+    ).close();
+
+}
+
+</script>
+
+{% endblock %}

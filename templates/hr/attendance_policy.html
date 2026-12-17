@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block title %}Attendance Policy | EmpManage{% endblock %}
+
+{% block content %}
+
+<section class="page-header">
+
+    <div>
+        <h1>Attendance Policy</h1>
+
+        <p>
+            Configure organization-wide working hours
+            and attendance rules.
+        </p>
+    </div>
+
+</section>
+
+{% include "partials/errors.html" %}
+
+<form class="page-card"
+      method="post"
+      action="{{ url_for('attendance_policy') }}">
+
+    <input type="hidden"
+           name="csrf_token"
+           value="{{ csrf_token() }}">
+
+
+    <!-- WORKING HOURS -->
+
+    <h2>Working Hours</h2>
+
+    <label for="work_start_time">
+        Office Start Time
+    </label>
+
+    <input type="time"
+           id="work_start_time"
+           name="work_start_time"
+           value="{{ form_data.work_start_time }}"
+           required>
+
+    <label for="work_end_time">
+        Office End Time
+    </label>
+
+    <input type="time"
+           id="work_end_time"
+           name="work_end_time"
+           value="{{ form_data.work_end_time }}"
+           required>
+
+
+    <!-- ATTENDANCE RULES -->
+
+    <h2 style="margin-top: 24px;">
+        Attendance Rules
+    </h2>
+
+    <label for="grace_period_minutes">
+        Grace Period (Minutes)
+    </label>
+
+    <input type="number"
+           id="grace_period_minutes"
+           name="grace_period_minutes"
+           min="0"
+           max="120"
+           value="{{ form_data.grace_period_minutes }}"
+           required>
+
+    <small class="muted">
+        Allowed delay before an employee is marked late.
+    </small>
+
+    <label for="full_day_minutes">
+        Full-day Minimum Duration (Minutes)
+    </label>
+
+    <input type="number"
+           id="full_day_minutes"
+           name="full_day_minutes"
+           min="1"
+           max="1440"
+           value="{{ form_data.full_day_minutes }}"
+           required>
+
+    <small class="muted">
+        Example: 480 minutes = 8 hours.
+    </small>
+
+    <label for="half_day_minutes">
+        Half-day Minimum Duration (Minutes)
+    </label>
+
+    <input type="number"
+           id="half_day_minutes"
+           name="half_day_minutes"
+           min="1"
+           max="1439"
+           value="{{ form_data.half_day_minutes }}"
+           required>
+
+    <small class="muted">
+        Example: 240 minutes = 4 hours.
+    </small>
+
+    <label for="timezone">
+        Organization Time Zone
+    </label>
+
+    <input type="text"
+           id="timezone"
+           value="{{ timezone }}"
+           readonly>
+
+    <button type="submit">
+
+        <i class="fa-solid fa-floppy-disk"></i>
+
+        Save Attendance Policy
+
+    </button>
+
+</form>
+
+{% endblock %}

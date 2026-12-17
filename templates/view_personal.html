@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Personal Details | EmpManage{% endblock %}
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1>Personal details</h1>
+       <p>
+    Phone, date of birth, and address stay on this list.
+
+    {% if g.current_user.role == "admin" %}
+        Delete asks for the admin password.
+    {% endif %}
+</p>
+    </div>
+    <a class="primary-link" href="{{ url_for('personal_details') }}">Add personal details</a>
+</section>
+{% if personal_details %}
+<div class="table-wrap">
+    <table>
+        <tr>
+            <th>Employee</th>
+            <th>Phone</th>
+            <th>Date of birth</th>
+            <th>Gender</th>
+            <th>Address</th>
+            {% if g.current_user.role == "admin" %}
+    <th>Action</th>
+{% endif %}
+        </tr>
+        {% for person in personal_details %}
+        <tr>
+            <td><a href="{{ url_for('employee_profile', employee_id=person[0]) }}">{{ person[1] }}</a></td>
+            <td>{{ person[2] }}</td>
+            <td>{{ person[3] | pretty_date }}</td>
+            <td>{{ person[4] }}</td>
+            <td>{{ person[5] }}</td>
+           {% if g.current_user.role == "admin" %}
+    <td>
+        <button type="button"
+                class="danger-btn"
+                onclick="openPasswordModal('{{ person[0] }}')">
+            Remove
+        </button>
+    </td>
+{% endif %}
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+{% else %}
+<p class="empty-state">No personal details yet.</p>
+{% endif %}
+{% if g.current_user.role == "admin" %}
+<form id="deletePersonalForm" method="post" action="{{ url_for('delete_personal') }}" hidden>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="employee_id" id="personalEmployeeId">
+    <input type="hidden" name="admin_password" id="adminPassword">
+</form>
+<div id="passwordModal" class="modal-overlay">
+    <div class="password-modal">
+        <div class="modal-icon"><i class="fa-solid fa-shield-halved"></i></div>
+        <h2>Admin verification</h2>
+        <p>Enter the admin password to remove these personal details.</p>
+        <input type="password" id="popupPassword" placeholder="Admin password">
+        <div class="modal-buttons">
+            <button type="button" class="cancel-btn" onclick="closePasswordModal()">Cancel</button>
+            <button type="button" class="confirm-btn" onclick="confirmPersonalDelete()">Remove</button>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+function openPasswordModal(employeeId) {
+    document.getElementById("personalEmployeeId").value = employeeId;
+    document.getElementById("passwordModal").style.display = "flex";
+    document.getElementById("popupPassword").focus();
+}
+function closePasswordModal() {
+    document.getElementById("passwordModal").style.display = "none";
+    document.getElementById("popupPassword").value = "";
+}
+function confirmPersonalDelete() {
+    const password = document.getElementById("popupPassword").value;
+    if (!password) {
+        alert("Enter the admin password.");
+        return;
+    }
+    if (!confirm("Remove these personal details?")) return;
+    document.getElementById("adminPassword").value = password;
+    document.getElementById("deletePersonalForm").submit();
+}
+</script>
+{% endblock %}

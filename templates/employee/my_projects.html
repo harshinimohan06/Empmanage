@@ -1,0 +1,285 @@
+{% extends "base.html" %}
+
+{% block title %}My Projects | EmpManage{% endblock %}
+
+{% block content %}
+
+<section class="page-header">
+
+    <div>
+
+        <h1>My Projects</h1>
+
+        <p>
+            Track your assigned projects
+            and responsibilities.
+        </p>
+
+    </div>
+
+</section>
+
+
+<!-- PROJECT STATISTICS -->
+
+<section class="emp-project-stats">
+
+    <div class="hr-stat-card">
+
+        <div class="hr-stat-icon">
+            <i class="fa-solid fa-folder"></i>
+        </div>
+
+        <p>Assigned Projects</p>
+
+        <h2>{{ project_stats.total }}</h2>
+
+    </div>
+
+
+    <div class="hr-stat-card">
+
+        <div class="hr-stat-icon hr-icon-green">
+            <i class="fa-solid fa-chart-line"></i>
+        </div>
+
+        <p>Ongoing Projects</p>
+
+        <h2>{{ project_stats.ongoing }}</h2>
+
+    </div>
+
+
+    <div class="hr-stat-card">
+
+        <div class="hr-stat-icon hr-icon-blue">
+            <i class="fa-solid fa-calendar-check"></i>
+        </div>
+
+        <p>Past End Date</p>
+
+        <h2>{{ project_stats.ended }}</h2>
+
+    </div>
+
+
+    <div class="hr-stat-card">
+
+        <div class="hr-stat-icon">
+            <i class="fa-solid fa-calendar-days"></i>
+        </div>
+
+        <p>Upcoming Projects</p>
+
+        <h2>{{ project_stats.upcoming }}</h2>
+
+    </div>
+
+</section>
+
+
+<!-- PROJECT FILTER -->
+
+<section class="emp-project-toolbar">
+
+    <h2>Assigned Projects</h2>
+
+    <select id="projectFilter"
+            aria-label="Filter projects">
+
+        <option value="all">All Projects</option>
+
+        <option value="ongoing">Ongoing</option>
+
+        <option value="ended">Past End Date</option>
+
+        <option value="upcoming">Upcoming</option>
+
+    </select>
+
+</section>
+
+
+<!-- PROJECT CARDS -->
+
+<section class="emp-project-grid">
+
+    {% for project in my_projects %}
+
+    <article class="dashboard-card emp-project-card"
+             data-status="{{ project.status }}">
+
+        <div class="emp-project-header">
+
+            <div class="emp-project-icon">
+
+                <i class="fa-solid fa-folder-open"></i>
+
+            </div>
+
+            <div class="emp-project-title">
+
+                <h2>{{ project.name }}</h2>
+
+                <p>Project ID: {{ project.id }}</p>
+
+            </div>
+
+            <span class="status-pill project-{{ project.status }}">
+
+                {{ 'Past End Date'
+                   if project.status == 'ended'
+                   else project.status | title }}
+
+            </span>
+
+        </div>
+
+
+        <!-- EMPLOYEE PROJECT ROLE -->
+
+        <div class="emp-project-role">
+
+            <i class="fa-solid fa-briefcase"></i>
+
+            {{ project.role }}
+
+        </div>
+
+
+        <!-- PROJECT DETAILS -->
+
+        <div class="emp-project-details">
+
+            <div>
+
+                <label>Start Date</label>
+
+                <strong>
+                    {{ project.start_date | pretty_date }}
+                </strong>
+
+            </div>
+
+            <div>
+
+                <label>End Date</label>
+
+                <strong>
+                    {{ project.end_date | pretty_date }}
+                </strong>
+
+            </div>
+
+            <div>
+
+                <label>Assigned Date</label>
+
+                <strong>
+                    {{ project.assigned_date | pretty_date }}
+                </strong>
+
+            </div>
+
+        </div>
+
+
+        <!-- PROJECT TIMELINE -->
+
+        <div class="emp-project-progress">
+
+            <div class="emp-progress-heading">
+
+                <span>Timeline Elapsed</span>
+
+                <strong>{{ project.progress }}%</strong>
+
+            </div>
+
+            <div class="emp-progress-track">
+
+                <div class="emp-progress-fill"
+                     style="width: {{ project.progress }}%;">
+
+                </div>
+
+            </div>
+
+            <small>
+                Based on scheduled project dates.
+            </small>
+
+        </div>
+
+    </article>
+
+    {% else %}
+
+    <div class="dashboard-card emp-project-empty">
+
+        <i class="fa-solid fa-folder-open"></i>
+
+        <h2>No Projects Assigned</h2>
+
+        <p>
+            Your assigned projects will appear here.
+        </p>
+
+    </div>
+
+    {% endfor %}
+
+</section>
+
+<p id="projectFilterEmpty"
+   class="muted"
+   hidden>
+
+    No projects match the selected filter.
+
+</p>
+
+{% endblock %}
+
+
+{% block scripts %}
+
+<script>
+
+    const projectFilter =
+        document.getElementById("projectFilter");
+
+    const projectCards =
+        document.querySelectorAll(".emp-project-card");
+
+    const filterEmpty =
+        document.getElementById("projectFilterEmpty");
+
+    projectFilter.addEventListener("change", function () {
+
+        const selected = this.value;
+
+        let visibleCount = 0;
+
+        projectCards.forEach(card => {
+
+            const matches =
+                selected === "all" ||
+                card.dataset.status === selected;
+
+            card.style.display = matches ? "" : "none";
+
+            if (matches) {
+                visibleCount++;
+            }
+
+        });
+
+        filterEmpty.hidden =
+            visibleCount !== 0 || projectCards.length === 0;
+
+    });
+
+</script>
+
+{% endblock %}

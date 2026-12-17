@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Update Project | EmpManage{% endblock %}
+{% block content %}
+<section class="page-header">
+    <h1>Update project</h1>
+    <p>Dates cannot leave an existing assignment outside the project.</p>
+</section>
+{% include "partials/errors.html" %}
+<form class="page-card" method="post" action="{{ url_for('update_project') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="project_search">Project</label>
+    <div class="autocomplete">
+        <input type="text" id="project_search" placeholder="Search ID or name" autocomplete="off" required
+               value="{{ form_data.get('project_search', '') if form_data else '' }}">
+        <div id="project-suggestions" class="suggestions"></div>
+    </div>
+    <input type="hidden" name="pid" id="pid" value="{{ form_data.get('pid', '') if form_data else '' }}">
+
+    <label for="pname">Project name</label>
+    <input type="text" id="pname" name="pname" required value="{{ form_data.get('pname', '') if form_data else '' }}">
+
+    <label for="start_date">Start date</label>
+    <input type="date" id="start_date" name="start_date" required value="{{ form_data.get('start_date', '') if form_data else '' }}">
+
+    <label for="end_date">End date</label>
+    <input type="date" id="end_date" name="end_date" required value="{{ form_data.get('end_date', '') if form_data else '' }}">
+
+    <button type="submit">Update project</button>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+const projects = {{ projects | tojson }};
+const searchInput = document.getElementById("project_search");
+const projectId = document.getElementById("pid");
+const suggestions = document.getElementById("project-suggestions");
+
+function fillProject(id) {
+    projectId.value = id;
+    fetch("{{ url_for('api_project', pid=0) }}".replace(/0$/, "") + id)
+        .then(response => response.ok ? response.json() : Promise.reject())
+        .then(data => {
+            searchInput.value = data.pid + " — " + data.pname;
+            document.getElementById("pname").value = data.pname;
+            document.getElementById("start_date").value = data.start_date;
+            document.getElementById("end_date").value = data.end_date;
+        })
+        .catch(() => {});
+}
+
+function showSuggestions() {
+    const value = searchInput.value.toLowerCase().trim();
+    suggestions.innerHTML = "";
+    projects.filter(project =>
+        String(project[0]).toLowerCase().includes(value) ||
+        String(project[1]).toLowerCase().includes(value)
+    ).forEach(project => {
+        const item = document.createElement("div");
+        item.className = "suggestion-item";
+        item.textContent = project[0] + " — " + project[1];
+        item.addEventListener("click", function() {
+            suggestions.innerHTML = "";
+            fillProject(project[0]);
+        });
+        suggestions.appendChild(item);
+    });
+}
+
+searchInput.addEventListener("focus", showSuggestions);
+searchInput.addEventListener("input", function() {
+    projectId.value = "";
+    showSuggestions();
+});
+document.addEventListener("click", function(event) {
+    if (!event.target.closest(".autocomplete")) suggestions.innerHTML = "";
+});
+
+const params = new URLSearchParams(location.search);
+if (params.get("pid")) fillProject(params.get("pid"));
+</script>
+{% endblock %}

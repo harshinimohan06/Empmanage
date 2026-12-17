@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Timesheet Approvals | EmpManage{% endblock %}
+{% block content %}
+{% macro duration(minutes) %}{{ minutes // 60 }}h {{ minutes % 60 }}m{% endmacro %}
+<div class="emp-ts-review" id="timesheetReviewWorkspace">
+    <header class="tsr-header">
+        <h1>{{ 'Team Timesheets' if is_manager else 'Timesheet Approvals' }}</h1>
+        <p>Review submitted work entries and working hours.</p>
+    </header>
+    <div class="tsr-approval-tabs">
+
+    <a href="{{ url_for('review_daily_timesheets') }}"
+       class="tsr-approval-tab">
+
+        <i class="fa-solid fa-calendar-day"></i>
+        Daily Approval
+
+    </a>
+
+    <a href="{{ url_for('review_timesheets') }}"
+       class="tsr-approval-tab active">
+
+        <i class="fa-solid fa-calendar-week"></i>
+        Weekly Approval
+
+    </a>
+
+</div>
+    <section class="tsr-card">
+        <form method="get" action="{{ url_for('review_timesheets') }}" class="tsr-filter">
+            <label>Employee name<input name="q" type="search" maxlength="100" value="{{ search }}" placeholder="Search employee"></label>
+            <label>Status<select name="status">
+                {% for value, label in [('submitted','Pending approval'),('approved','Approved'),('rejected','Rejected'),('all','All submitted records')] %}
+                    <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select></label>
+            <button class="tsr-button" type="submit">Filter</button>
+        </form>
+        <div class="tsr-table-wrap"><table>
+            <thead><tr><th>Employee</th><th>Week starting</th><th>Hours</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+                {% for row in rows %}
+                <tr>
+                    <td>{{ row[1] }}</td><td>{{ row[2].strftime('%d %b %Y') }}</td>
+                    <td>{{ duration(row[4]) }}</td><td><span class="tsr-status tsr-{{ row[3] }}">{{ row[3]|title }}</span></td>
+                    <td><a class="tsr-link" href="{{ url_for('review_timesheets', timesheet_id=row[0], status=status_filter, q=search) }}#tsr-detail">{{ 'Review' if row[3] == 'submitted' and row[6] else 'View' }}</a></td>
+                </tr>
+                {% else %}<tr><td colspan="5" class="tsr-empty">No matching timesheets.</td></tr>{% endfor %}
+            </tbody>
+        </table></div>
+        <small>Showing up to 100 matching records.</small>
+    </section>
+    {% if selected %}
+    <section class="tsr-card" id="tsr-detail">
+        <div class="tsr-detail-heading">
+            <div><h2>{{ selected[1] }}</h2><p>Week starting {{ selected[2].strftime('%d %b %Y') }}</p></div>
+            <span class="tsr-status tsr-{{ selected[3] }}">{{ selected[3]|title }}</span>
+        </div>
+        <div class="tsr-table-wrap"><table>
+            <thead><tr><th>Date</th><th>Activity</th><th>Project</th><th>Task description</th><th>Duration</th></tr></thead>
+            <tbody>{% for entry in entries %}
+                <tr><td>{{ entry[0].strftime('%d %b') }}</td><td>{{ entry[1]|title }}</td><td>{{ entry[2] }}</td><td>{{ entry[3] }}</td><td>{{ duration(entry[4]) }}</td></tr>
+            {% else %}<tr><td colspan="5" class="tsr-empty">No work entries.</td></tr>{% endfor %}</tbody>
+        </table></div>
+        <div class="tsr-total"><strong>Total weekly hours</strong><strong>{{ duration(total_minutes) }}</strong></div>
+        {% if errors %}<div class="tsr-error" role="alert">{% for error in errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+        {% if selected[3] == 'submitted' and selected[8] %}
+        <form method="post" action="{{ url_for('review_timesheets', status=status_filter, q=search, timesheet_id=selected[0]) }}" id="timesheetReviewForm" class="tsr-review-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="timesheet_id" value="{{ selected[0] }}">
+            <input type="hidden" name="submitted_version" value="{{ selected[4].isoformat() if selected[4] else '' }}">
+            <label for="tsrRemarks">Review remarks (required for rejection)</label>
+            <textarea id="tsrRemarks" name="remarks" rows="4" maxlength="1000" placeholder="Enter review feedback...">{{ form_remarks }}</textarea>
+            <div class="tsr-actions">
+                <button type="submit" name="decision" value="rejected" class="tsr-button tsr-reject"><i class="fa-solid fa-xmark"></i> Reject</button>
+                <button type="submit" name="decision" value="approved" class="tsr-button tsr-approve"><i class="fa-solid fa-check"></i> Approve</button>
+            </div>
+        </form>
+        {% elif selected[3] == 'submitted' %}
+        <div class="tsr-history">
+            <strong>Awaiting reporting manager approval</strong>
+            <p>Admin has view-only access to this employee's timesheet.</p>
+        </div>
+        {% else %}
+        <div class="tsr-history">
+            <strong>Reviewed by {{ selected[7] or 'Reviewer' }}</strong>
+            {% if selected[5] %}<p>{{ selected[5].strftime('%d %b %Y, %H:%M') }}</p>{% endif %}
+            <p class="tsr-remarks">{{ selected[6] or 'No remarks provided.' }}</p>
+        </div>
+        {% endif %}
+    </section>
+    {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/timesheet-review.js') }}" defer></script>
+{% endblock %}

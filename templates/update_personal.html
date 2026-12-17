@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Update Personal Details | EmpManage{% endblock %}
+{% block content %}
+<section class="page-header">
+    <h1>Update personal details</h1>
+    <p>Only employees who already have personal details appear here.</p>
+</section>
+{% include "partials/errors.html" %}
+<form class="page-card" method="post" action="{{ url_for('update_personal') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="employee_search">Employee</label>
+    <div class="autocomplete">
+        <input type="text" id="employee_search" placeholder="Search ID or name" autocomplete="off" required>
+        <div id="employee-suggestions" class="suggestions"></div>
+    </div>
+    <input type="hidden" name="employee_id" id="employee_id" value="{{ form_data.get('employee_id', '') if form_data else '' }}">
+
+    <label for="phone">Phone</label>
+    <input type="tel" id="phone" name="phone" pattern="[0-9]{10}" maxlength="10" minlength="10" required
+           value="{{ form_data.get('phone', '') if form_data else '' }}">
+
+    <label for="date_of_birth">Date of birth</label>
+    <input type="date" id="date_of_birth" name="date_of_birth" max="{{ today }}" required
+           value="{{ form_data.get('date_of_birth', '') if form_data else '' }}">
+
+    <label for="gender">Gender</label>
+    <select id="gender" name="gender" required>
+        <option value="">Select gender</option>
+        {% for option in ["Male", "Female", "Other"] %}
+        <option value="{{ option }}" {% if form_data and form_data.get('gender') == option %}selected{% endif %}>{{ option }}</option>
+        {% endfor %}
+    </select>
+
+    <label for="address">Address</label>
+    <textarea id="address" name="address" required>{{ form_data.get('address', '') if form_data else '' }}</textarea>
+
+    <button type="submit">Update details</button>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+const employees = {{ employees | tojson }};
+const searchInput = document.getElementById("employee_search");
+const employeeId = document.getElementById("employee_id");
+const suggestions = document.getElementById("employee-suggestions");
+
+function fillPersonal(id) {
+    employeeId.value = id;
+    fetch("{{ url_for('api_personal', employee_id=0) }}".replace(/0$/, "") + id)
+        .then(response => response.ok ? response.json() : Promise.reject())
+        .then(data => {
+            const match = employees.find(emp => String(emp[0]) === String(id));
+            if (match) searchInput.value = match[0] + " — " + match[1];
+            document.getElementById("phone").value = data.phone;
+            document.getElementById("date_of_birth").value = data.date_of_birth;
+            document.getElementById("gender").value = data.gender;
+            document.getElementById("address").value = data.address;
+        })
+        .catch(() => {});
+}
+
+function showSuggestions() {
+    const value = searchInput.value.toLowerCase().trim();
+    suggestions.innerHTML = "";
+    employees.filter(emp =>
+        String(emp[0]).includes(value) ||
+        String(emp[1]).toLowerCase().includes(value)
+    ).forEach(emp => {
+        const item = document.createElement("div");
+        item.className = "suggestion-item";
+        item.textContent = emp[0] + " — " + emp[1];
+        item.addEventListener("click", function() {
+            suggestions.innerHTML = "";
+            fillPersonal(emp[0]);
+        });
+        suggestions.appendChild(item);
+    });
+}
+
+searchInput.addEventListener("focus", showSuggestions);
+searchInput.addEventListener("input", function() {
+    employeeId.value = "";
+    showSuggestions();
+});
+document.addEventListener("click", function(event) {
+    if (!event.target.closest(".autocomplete")) suggestions.innerHTML = "";
+});
+
+const params = new URLSearchParams(location.search);
+if (params.get("id")) fillPersonal(params.get("id"));
+</script>
+{% endblock %}

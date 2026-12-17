@@ -1,0 +1,1041 @@
+{% extends "base.html" %}
+
+{% block title %}
+Employee Salary Structure | EmpManage
+{% endblock %}
+
+{% block content %}
+
+<div class="es-workspace">
+
+    <a href="{{ url_for('salary_structures_page') }}"
+       class="es-back">
+
+        <i class="fa-solid fa-arrow-left"></i>
+        Back to Salary Structures
+
+    </a>
+
+
+    <!-- EMPLOYEE DETAILS -->
+
+    <section class="es-card es-profile">
+
+        <div class="es-avatar">
+
+            {{ employee[1][0] | upper }}
+
+        </div>
+
+        <div class="es-profile-info">
+
+            <h1>{{ employee[1] }}</h1>
+
+            <p>
+                Employee ID: {{ employee[0] }}
+                · {{ employee[5] }}
+                · {{ employee[6] }}
+            </p>
+
+            <small>
+
+                Joined: {{ employee[3] | pretty_date }}
+
+            </small>
+
+        </div>
+
+        <div>
+
+            <small>Existing Salary Field</small>
+
+            <h2>
+
+                {% if employee[2] is not none %}
+                    {{ employee[2] | inr }}
+                {% else %}
+                    —
+                {% endif %}
+
+            </h2>
+
+        </div>
+
+    </section>
+
+
+    <!-- CURRENT SALARY -->
+
+    {% if current_structure %}
+
+    <section class="es-card">
+
+        <h2>Current Salary Structure</h2>
+
+        <div class="es-summary">
+
+            <div>
+
+                <span>Gross Monthly Salary</span>
+
+                <strong>
+
+                    {{ current_structure.gross_salary | inr }}
+
+                </strong>
+
+            </div>
+
+            <div>
+
+                <span>Fixed Deductions</span>
+
+                <strong class="es-negative">
+
+                    {{ current_structure.total_fixed_deductions | inr }}
+
+                </strong>
+
+            </div>
+
+            <div>
+
+                <span>Estimated Monthly Net</span>
+
+                <strong class="es-positive">
+
+                    {{
+                        (
+                            current_structure.gross_salary
+                            - current_structure.total_fixed_deductions
+                        ) | inr
+                    }}
+
+                </strong>
+
+            </div>
+
+        </div>
+
+        <p class="es-muted">
+
+            Effective from:
+            {{ current_structure.effective_from }}
+
+        </p>
+
+        <details class="es-breakdown">
+
+            <summary>View Current Salary Breakdown</summary>
+
+            {% for field in earning_fields + deduction_fields %}
+
+            <div class="es-breakdown-row">
+
+                <span>
+                    {{ field.replace('_', ' ') | title }}
+                </span>
+
+                <strong>
+
+                    {{ current_structure[field] | inr }}
+
+                </strong>
+
+            </div>
+
+            {% endfor %}
+
+        </details>
+
+    </section>
+
+    {% else %}
+
+    <div class="es-notice">
+
+        <i class="fa-solid fa-circle-info"></i>
+
+        No salary structure is currently effective
+        for this employee.
+
+    </div>
+
+    {% endif %}
+
+
+    <!-- SALARY CONFIGURATION FORM -->
+
+    {% if is_admin and employee[4] == 'active' %}
+
+    <section class="es-card">
+
+        <h2>
+
+            {{ 'Create Salary Revision'
+               if salary_history
+               else 'Configure Salary Structure' }}
+
+        </h2>
+
+        <p class="es-muted">
+
+            Configure the employee's monthly salary components.
+            Existing salary history will be preserved.
+
+        </p>
+
+
+        <form method="POST"
+
+              action="{{ url_for(
+                  'employee_salary_structure',
+                  employee_id=employee[0]
+              ) }}"
+
+              id="salaryForm"
+              class="es-form">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+
+            <div class="es-field">
+
+                <label>Effective From</label>
+
+                <input type="date"
+                       name="effective_from"
+                       id="effectiveFrom"
+                       min="{{ employee[3].isoformat() }}"
+                       value="{{ current_date.isoformat() }}"
+                       data-latest-date="{{ latest_structure.effective_from if latest_structure else '' }}"
+                       required>
+
+                {% if latest_structure %}
+
+                <small>
+
+                    Must be later than the latest revision:
+                    {{ latest_structure.effective_from }}
+
+                </small>
+
+                {% endif %}
+
+            </div>
+
+
+            <div class="es-components">
+
+                <!-- EARNINGS -->
+
+                <div class="es-component-panel">
+
+                    <h3 class="es-positive">
+
+                        <i class="fa-solid fa-circle-plus"></i>
+                        Monthly Earnings
+
+                    </h3>
+
+                    {% for field in earning_fields %}
+
+                    <div class="es-field">
+
+                        <label for="{{ field }}">
+
+                            {{ field.replace('_', ' ') | title }}
+
+                        </label>
+
+                        <input type="number"
+                               id="{{ field }}"
+                               name="{{ field }}"
+                               class="es-earning"
+                               min="0"
+                               max="9999999999.99"
+                               step="0.01"
+                               value="{{ latest_structure.get(field, 0) }}"
+                               required>
+
+                    </div>
+
+                    {% endfor %}
+
+                    <div class="es-total es-earning-total">
+
+                        <span>Gross Salary</span>
+
+                        <strong id="grossSalary">₹0.00</strong>
+
+                    </div>
+
+                </div>
+
+
+                <!-- FIXED DEDUCTIONS -->
+
+                <div class="es-component-panel">
+
+                    <h3 class="es-negative">
+
+                        <i class="fa-solid fa-circle-minus"></i>
+                        Fixed Monthly Deductions
+
+                    </h3>
+
+                    {% for field in deduction_fields %}
+
+                    <div class="es-field">
+
+                        <label for="{{ field }}">
+
+                            {{ field.replace('_', ' ') | title }}
+
+                        </label>
+
+                        <input type="number"
+                               id="{{ field }}"
+                               name="{{ field }}"
+                               class="es-deduction"
+                               min="0"
+                               max="9999999999.99"
+                               step="0.01"
+                               value="{{ latest_structure.get(field, 0) }}"
+                               required>
+
+                    </div>
+
+                    {% endfor %}
+
+                    <div class="es-total es-deduction-total">
+
+                        <span>Total Fixed Deductions</span>
+
+                        <strong id="fixedDeductions">₹0.00</strong>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- ESTIMATED SALARY -->
+
+            <div class="es-net">
+
+                <span>
+                    Estimated Monthly Net Salary
+                </span>
+
+                <strong id="netSalary">₹0.00</strong>
+
+                <small>
+
+                    Before attendance deductions,
+                    bonuses and monthly adjustments.
+
+                </small>
+
+            </div>
+
+            <p id="salaryError"
+               class="es-error"
+               role="alert"
+               hidden>
+            </p>
+
+
+            <!-- REVISION REASON -->
+
+            <div class="es-field">
+
+                <label>Revision Reason</label>
+
+                <textarea name="revision_reason"
+                          rows="3"
+                          maxlength="500"
+                          placeholder="Initial salary configuration, promotion, annual increment..."
+                          required></textarea>
+
+            </div>
+
+            <div class="es-notice">
+
+                <i class="fa-solid fa-shield-halved"></i>
+
+                Verify salary components and statutory deductions
+                before saving. Previous salary revisions will be retained.
+
+            </div>
+
+            <div class="es-actions">
+
+                <button type="reset"
+                        class="es-reset">
+
+                    Reset
+
+                </button>
+
+                <button type="submit"
+                        class="es-save"
+                        id="saveSalaryButton">
+
+                    <i class="fa-solid fa-floppy-disk"></i>
+
+                    {{ 'Save Salary Revision'
+                       if salary_history
+                       else 'Save Salary Structure' }}
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </section>
+
+    {% elif not is_admin %}
+
+    <div class="es-notice">
+
+        <i class="fa-solid fa-lock"></i>
+
+        Salary information is read-only for HR.
+
+    </div>
+
+    {% endif %}
+
+
+    <!-- REVISION HISTORY -->
+
+    <section class="es-card">
+
+        <h2>Salary Revision History</h2>
+
+        <div class="es-table-wrapper">
+
+            <table class="es-table">
+
+                <thead>
+
+                    <tr>
+                        <th>Effective From</th>
+                        <th>Effective Until</th>
+                        <th>Gross Salary</th>
+                        <th>Fixed Deductions</th>
+                        <th>Estimated Net</th>
+                        <th>Reason</th>
+                        <th>Status</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for structure in salary_history %}
+
+                    <tr>
+
+                        <td>{{ structure.effective_from }}</td>
+
+                        <td>
+
+                            {{ structure.effective_until or 'Open-ended' }}
+
+                        </td>
+
+                        <td>{{ structure.gross_salary | inr }}</td>
+
+                        <td>
+
+                            {{ structure.total_fixed_deductions | inr }}
+
+                        </td>
+
+                        <td class="es-positive">
+
+                            {{
+                                (
+                                    structure.gross_salary
+                                    - structure.total_fixed_deductions
+                                ) | inr
+                            }}
+
+                        </td>
+
+                        <td>
+
+                            {{ structure.revision_reason or '—' }}
+
+                        </td>
+
+                        <td>
+
+                            {% if current_structure
+                               and structure.salary_structure_id
+                               == current_structure.salary_structure_id %}
+
+                                <span class="es-status current">
+                                    Current
+                                </span>
+
+                            {% elif structure.effective_from
+                                > current_date.isoformat() %}
+
+                                <span class="es-status scheduled">
+                                    Scheduled
+                                </span>
+
+                            {% else %}
+
+                                <span class="es-status historical">
+                                    Historical
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+
+                        <td colspan="7" class="es-empty">
+
+                            No salary revision history available.
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+</div>
+
+<script>
+
+const salaryForm = document.getElementById("salaryForm");
+
+if (salaryForm) {
+
+    const formatter = new Intl.NumberFormat("en-IN", {
+
+        style: "currency",
+
+        currency: "INR",
+
+        minimumFractionDigits: 2,
+
+        maximumFractionDigits: 2
+
+    });
+
+
+    function calculateSalary() {
+
+        let gross = 0;
+
+        let deductions = 0;
+
+
+        document.querySelectorAll(".es-earning")
+            .forEach(input => {
+
+                gross += Math.round(
+                    (Number(input.value) || 0) * 100
+                );
+
+            });
+
+
+        document.querySelectorAll(".es-deduction")
+            .forEach(input => {
+
+                deductions += Math.round(
+                    (Number(input.value) || 0) * 100
+                );
+
+            });
+
+
+        const net = gross - deductions;
+
+
+        document.getElementById(
+            "grossSalary"
+        ).textContent = formatter.format(gross / 100);
+
+
+        document.getElementById(
+            "fixedDeductions"
+        ).textContent = formatter.format(deductions / 100);
+
+
+        document.getElementById(
+            "netSalary"
+        ).textContent = formatter.format(net / 100);
+
+
+        const error = document.getElementById(
+            "salaryError"
+        );
+
+        const saveButton = document.getElementById(
+            "saveSalaryButton"
+        );
+
+
+        let message = "";
+
+
+        if (gross <= 0) {
+
+            message = "Gross salary must be greater than zero.";
+
+        } else if (deductions > gross) {
+
+            message = "Fixed deductions cannot exceed gross salary.";
+
+        }
+
+
+        error.textContent = message;
+
+        error.hidden = message === "";
+
+        saveButton.disabled = message !== "";
+
+        document.getElementById("netSalary")
+            .style.color = net < 0
+                ? "#dc2626"
+                : "#15803d";
+
+
+        return message === "";
+
+    }
+
+
+    salaryForm.querySelectorAll(
+        ".es-earning, .es-deduction"
+    ).forEach(input => {
+
+        input.addEventListener(
+            "input",
+            calculateSalary
+        );
+
+    });
+
+
+    salaryForm.addEventListener("reset", function() {
+
+        setTimeout(calculateSalary, 0);
+
+    });
+
+
+    salaryForm.addEventListener("submit", function(event) {
+
+        if (!calculateSalary()) {
+
+            event.preventDefault();
+
+            return;
+
+        }
+
+
+        const effectiveFrom = document.getElementById("effectiveFrom");
+
+        const latestDate = effectiveFrom.dataset.latestDate || "";
+
+        const selectedDate = effectiveFrom.value;
+
+
+        if (latestDate && selectedDate <= latestDate) {
+
+            event.preventDefault();
+
+            alert(
+                "Effective date must be after the latest salary revision."
+            );
+
+            return;
+
+        }
+
+
+        if (!confirm("Save this employee salary structure?")) {
+
+            event.preventEvent();
+
+        }
+
+    });
+
+
+    calculateSalary();
+
+}
+
+</script>
+<style>
+
+.es-workspace {
+    color: #1e293b;
+}
+
+.es-back {
+    display: inline-block;
+    color: #ea580c;
+    text-decoration: none;
+    font-weight: 600;
+    margin-bottom: 20px;
+}
+
+.es-card {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 24px;
+}
+
+.es-card h2 {
+    font-size: 19px;
+    margin: 0 0 16px;
+}
+
+.es-profile {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.es-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 65px;
+    height: 65px;
+    border-radius: 50%;
+    background: #ffedd5;
+    color: #c2410c;
+    font-size: 25px;
+    font-weight: 700;
+}
+
+.es-profile-info {
+    flex: 1;
+}
+
+.es-profile-info h1 {
+    margin: 0 0 8px;
+    font-size: 23px;
+}
+
+.es-profile-info p,
+.es-profile small {
+    color: #64748b;
+    font-size: 13px;
+}
+
+.es-profile h2 {
+    margin-top: 8px;
+}
+
+.es-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 15px;
+}
+
+.es-summary > div {
+    background: #f8fafc;
+    border-radius: 10px;
+    padding: 20px;
+}
+
+.es-summary span {
+    display: block;
+    color: #64748b;
+    font-size: 13px;
+    margin-bottom: 12px;
+}
+
+.es-summary strong {
+    font-size: 23px;
+}
+
+.es-positive {
+    color: #15803d;
+}
+
+.es-negative {
+    color: #dc2626;
+}
+
+.es-muted {
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.es-breakdown {
+    margin-top: 20px;
+}
+
+.es-breakdown summary {
+    cursor: pointer;
+    color: #ea580c;
+    font-weight: 600;
+    margin-bottom: 12px;
+}
+
+.es-breakdown-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 13px;
+}
+
+.es-form {
+    background: transparent;
+    padding: 0;
+    margin: 0;
+    border: none;
+    box-shadow: none;
+    max-width: none;
+}
+
+.es-field {
+    margin-bottom: 18px;
+}
+
+.es-field label {
+    display: block;
+    font-weight: 600;
+    font-size: 13px;
+    margin-bottom: 8px;
+}
+
+.es-field input,
+.es-field textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 14px;
+    margin: 0;
+}
+
+.es-field small {
+    display: block;
+    color: #64748b;
+    margin-top: 6px;
+}
+
+.es-components {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+    margin-top: 24px;
+}
+
+.es-component-panel {
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 20px;
+}
+
+.es-component-panel h3 {
+    font-size: 17px;
+    margin: 0 0 20px;
+}
+
+.es-total {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 16px;
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+.es-earning-total {
+    background: #f0fdf4;
+    color: #166534;
+}
+
+.es-deduction-total {
+    background: #fef2f2;
+    color: #991b1b;
+}
+
+.es-net {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    padding: 24px;
+    border-radius: 10px;
+    margin: 24px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.es-net span {
+    font-size: 14px;
+    color: #475569;
+}
+
+.es-net strong {
+    font-size: 30px;
+    color: #15803d;
+}
+
+.es-net small {
+    color: #64748b;
+}
+
+.es-notice {
+    padding: 15px;
+    background: #f1f5f9;
+    color: #475569;
+    border-radius: 8px;
+    margin: 20px 0;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.es-error {
+    color: #dc2626;
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.es-error[hidden] {
+    display: none;
+}
+
+.es-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 22px;
+}
+
+.es-actions button {
+    padding: 13px 22px;
+    border-radius: 8px;
+    font-weight: 600;
+    width: auto;
+    cursor: pointer;
+    margin: 0;
+}
+
+.es-save {
+    color: white;
+    background: #ea580c;
+    border: 1px solid #ea580c;
+}
+
+.es-save:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.es-reset {
+    color: #475569;
+    background: white;
+    border: 1px solid #cbd5e1;
+}
+
+.es-table-wrapper {
+    overflow-x: auto;
+}
+
+.es-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.es-table th,
+.es-table td {
+    padding: 14px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+    font-size: 13px;
+}
+
+.es-table th {
+    background: #f8fafc;
+    color: #64748b;
+    white-space: nowrap;
+}
+
+.es-status {
+    padding: 6px 10px;
+    font-weight: 600;
+    border-radius: 6px;
+    font-size: 12px;
+}
+
+.es-status.current {
+    color: #166534;
+    background: #dcfce7;
+}
+
+.es-status.scheduled {
+    color: #1d4ed8;
+    background: #dbeafe;
+}
+
+.es-status.historical {
+    color: #475569;
+    background: #f1f5f9;
+}
+
+.es-empty {
+    padding: 30px !important;
+    text-align: center !important;
+    color: #64748b;
+}
+
+@media (max-width: 800px) {
+
+    .es-components,
+    .es-summary {
+        grid-template-columns: 1fr;
+    }
+
+    .es-card {
+        padding: 18px;
+    }
+
+}
+
+</style>
+
+{% endblock %}

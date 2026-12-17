@@ -1,0 +1,889 @@
+{% extends "base.html" %}
+
+{% block title %}
+Payroll Policy | EmpManage
+{% endblock %}
+
+{% block content %}
+
+<div class="pp-workspace">
+
+    <header class="pp-header">
+
+        <div>
+
+            <h1>Payroll Policy</h1>
+
+            <p>
+                Configure salary calculation,
+                deductions and payroll verification rules.
+            </p>
+
+        </div>
+
+        <span class="pp-role">
+
+            <i class="fa-solid
+                {{ 'fa-shield-halved' if is_admin else 'fa-lock' }}">
+            </i>
+
+            {{ 'Administrator' if is_admin else 'Read Only' }}
+
+        </span>
+
+    </header>
+
+
+    {% if not is_admin %}
+
+    <div class="pp-notice">
+
+        <i class="fa-solid fa-lock"></i>
+
+        You have read-only access.
+        Only Admin can modify payroll policies.
+
+    </div>
+
+    {% endif %}
+
+
+    <form method="POST"
+          action="{{ url_for('payroll_policy_page') }}"
+          class="pp-form">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+
+        <!-- GENERAL SETTINGS -->
+
+        <section class="pp-card">
+
+            <div class="pp-section-header">
+
+                <i class="fa-solid fa-gear"></i>
+
+                <div>
+                    <h2>General Configuration</h2>
+                    <p>Basic organization payroll settings.</p>
+                </div>
+
+            </div>
+
+            <fieldset {% if not is_admin %}disabled{% endif %}>
+
+                <div class="pp-grid">
+
+                    <div class="pp-field pp-full">
+
+                        <label for="policyName">
+                            Policy Name
+                        </label>
+
+                        <input type="text"
+                               id="policyName"
+                               name="policy_name"
+                               value="{{ policy.policy_name }}"
+                               maxlength="100"
+                               required>
+
+                    </div>
+
+                    <div class="pp-field">
+
+                        <label>Currency</label>
+
+                        <input type="text"
+                               value="{{ policy.currency }}"
+                               readonly>
+
+                    </div>
+
+                    <div class="pp-field">
+
+                        <label>Payroll Cycle</label>
+
+                        <input type="text"
+                               value="{{ policy.payroll_cycle | title }}"
+                               readonly>
+
+                    </div>
+
+                    <div class="pp-field">
+
+                        <label for="calculationBasis">
+                            Salary Calculation Basis
+                        </label>
+
+                        <select name="calculation_basis"
+                                id="calculationBasis"
+                                onchange="updateCalculationBasis()">
+
+                            <option value="calendar_days"
+                                {% if policy.calculation_basis == 'calendar_days' %}
+                                    selected
+                                {% endif %}>
+                                Calendar Days
+                            </option>
+
+                            <option value="working_days"
+                                {% if policy.calculation_basis == 'working_days' %}
+                                    selected
+                                {% endif %}>
+                                Working Days
+                            </option>
+
+                            <option value="fixed_days"
+                                {% if policy.calculation_basis == 'fixed_days' %}
+                                    selected
+                                {% endif %}>
+                                Fixed Days
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                    <div class="pp-field"
+                         id="fixedDaysField">
+
+                        <label for="fixedDays">
+                            Fixed Calculation Days
+                        </label>
+
+                        <input type="number"
+                               name="fixed_days"
+                               id="fixedDays"
+                               min="0.01"
+                               max="31"
+                               step="0.01"
+                               value="{{ policy.fixed_days }}"
+                               required>
+
+                    </div>
+
+                </div>
+
+                <div class="pp-info" id="basisDescription">
+                </div>
+
+                <div class="pp-working-days">
+
+                    <h3>Scheduled Working Days</h3>
+
+                    <p>
+                        Select the organization's regular
+                        working days.
+                    </p>
+
+                    <div class="pp-days">
+
+                        {% for day in [
+                            (1, 'Mon'),
+                            (2, 'Tue'),
+                            (3, 'Wed'),
+                            (4, 'Thu'),
+                            (5, 'Fri'),
+                            (6, 'Sat'),
+                            (7, 'Sun')
+                        ] %}
+
+                        <label class="pp-day">
+
+                            <input type="checkbox"
+                                   name="working_days"
+                                   value="{{ day[0] }}"
+                                   {% if day[0] in policy.working_days %}
+                                       checked
+                                   {% endif %}>
+
+                            <span>{{ day[1] }}</span>
+
+                        </label>
+
+                        {% endfor %}
+
+                    </div>
+
+                </div>
+
+            </fieldset>
+
+        </section>
+
+
+        <!-- SALARY DEDUCTIONS -->
+
+        <section class="pp-card">
+
+            <div class="pp-section-header">
+
+                <i class="fa-solid fa-calculator"></i>
+
+                <div>
+                    <h2>Salary Deduction Rules</h2>
+                    <p>
+                        Configure eligible salary deductions.
+                    </p>
+                </div>
+
+            </div>
+
+            <fieldset {% if not is_admin %}disabled{% endif %}>
+
+                {% for rule in [
+
+                    (
+                        'deduct_unpaid_leave',
+                        'Unpaid Leave Deduction',
+                        'Deduct applicable approved unpaid leave, including Loss of Pay.'
+                    ),
+
+                    (
+                        'deduct_confirmed_absence',
+                        'Confirmed Absence Deduction',
+                        'Deduct verified unauthorized absence days.'
+                    ),
+
+                    (
+                        'deduct_half_day',
+                        'Half-Day Deduction',
+                        'Apply deductions for eligible unpaid half-day absences.'
+                    ),
+
+                    (
+                        'prorate_new_joiners',
+                        'New Joiner Salary Proration',
+                        'Calculate salary based on eligible employment dates.'
+                    )
+
+                ] %}
+
+                <div class="pp-rule">
+
+                    <div>
+
+                        <strong>{{ rule[1] }}</strong>
+
+                        <p>{{ rule[2] }}</p>
+
+                    </div>
+
+                    <label class="pp-switch">
+
+                        <input type="checkbox"
+                               name="{{ rule[0] }}"
+                               aria-label="{{ rule[1] }}"
+                               {% if policy[rule[0]] %}
+                                   checked
+                               {% endif %}>
+
+                        <span class="pp-slider"></span>
+
+                    </label>
+
+                </div>
+
+                {% endfor %}
+
+            </fieldset>
+
+
+            <!-- RESTRICTED DEDUCTIONS -->
+
+            <div class="pp-rule">
+
+                <div>
+
+                    <strong>Automatic Late Arrival Deduction</strong>
+
+                   <p>
+    Configure late arrival deduction rules for payroll.
+</p>
+                </div>
+
+                <label class="pp-switch">
+
+                    <input type="checkbox"
+       name="deduct_late_arrival"
+       aria-label="Automatic late arrival deduction"
+       {% if policy.deduct_late_arrival %}checked{% endif %}
+       {% if not is_admin %}disabled{% endif %}>
+
+                    <span class="pp-slider"></span>
+
+                </label>
+
+            </div>
+
+            <div class="pp-rule">
+
+                <div>
+
+                    <strong>Missing Attendance Deduction</strong>
+
+                    <p>
+                        Missing attendance requires
+                        verification before any deduction.
+                    </p>
+
+                </div>
+
+                <label class="pp-switch">
+
+                 <input type="checkbox"
+       name="deduct_missing_attendance"
+       aria-label="Missing attendance deduction"
+       {% if policy.deduct_missing_attendance %}checked{% endif %}
+       {% if not is_admin %}disabled{% endif %}>
+                    <span class="pp-slider"></span>
+
+                </label>
+
+            </div>
+
+        <div class="pp-grid" style="margin-top:20px;">
+
+    <div class="pp-field">
+
+        <label>Allowed Late Arrivals per Month</label>
+
+        <input type="number"
+               name="late_arrival_limit"
+               min="0"
+               max="31"
+               value="{{ policy.late_arrival_limit }}"
+               {% if not is_admin %}disabled{% endif %}
+               required>
+
+    </div>
+
+    <div class="pp-field">
+
+        <label>Deduction per Excess Late Arrival</label>
+
+        <select name="late_deduction_days"
+                {% if not is_admin %}disabled{% endif %}>
+
+            {% for value, label in [
+                (0.25, 'Quarter Day'),
+                (0.5, 'Half Day'),
+                (1, 'Full Day')
+            ] %}
+
+            <option value="{{ value }}"
+                {% if policy.late_deduction_days | float == value %}
+                    selected
+                {% endif %}>
+                {{ label }}
+            </option>
+
+            {% endfor %}
+
+        </select>
+
+    </div>
+
+</div>
+
+        <!-- VERIFICATION RULES -->
+
+        <section class="pp-card">
+
+            <div class="pp-section-header">
+
+                <i class="fa-solid fa-shield-halved"></i>
+
+                <div>
+
+                    <h2>Verification & Approval</h2>
+
+                    <p>Mandatory payroll safety controls.</p>
+
+                </div>
+
+            </div>
+
+            {% for item in [
+
+                (
+                    'Attendance Verification',
+                    'Attendance discrepancies must be resolved before payroll finalization.'
+                ),
+
+                (
+                    'Leave Verification',
+                    'Pending leave requests must be reviewed before payroll finalization.'
+                ),
+
+                (
+                    'Administrator Approval',
+                    'Payroll must receive Admin approval before payment.'
+                )
+
+            ] %}
+
+            <div class="pp-rule">
+
+                <div>
+
+                    <strong>{{ item[0] }}</strong>
+
+                    <p>{{ item[1] }}</p>
+
+                </div>
+
+                <span class="pp-required">
+
+                    <i class="fa-solid fa-lock"></i>
+                    Required
+
+                </span>
+
+            </div>
+
+            {% endfor %}
+
+        </section>
+
+
+        <!-- SAVE POLICY -->
+
+        {% if is_admin %}
+
+        <div class="pp-actions">
+
+            <button type="reset"
+                    class="pp-reset"
+                    onclick="setTimeout(updateCalculationBasis, 0)">
+
+                <i class="fa-solid fa-rotate-left"></i>
+                Reset
+
+            </button>
+
+            <button type="submit"
+                    class="pp-save">
+
+                <i class="fa-solid fa-floppy-disk"></i>
+                Save Payroll Policy
+
+            </button>
+
+        </div>
+
+        {% endif %}
+
+    </form>
+
+</div>
+<script>
+
+function updateCalculationBasis() {
+
+    const basis = document.getElementById(
+        "calculationBasis"
+    ).value;
+
+    const fixedDaysField = document.getElementById(
+        "fixedDaysField"
+    );
+
+    fixedDaysField.hidden = basis !== "fixed_days";
+
+    const descriptions = {
+
+        calendar_days:
+            "Daily salary rate = Monthly gross salary divided by the number of calendar days in the month.",
+
+        working_days:
+            "Daily salary rate = Monthly gross salary divided by eligible scheduled working days.",
+
+        fixed_days:
+            "Daily salary rate = Monthly gross salary divided by the configured fixed number of days."
+
+    };
+
+    document.getElementById(
+        "basisDescription"
+    ).textContent = descriptions[basis];
+
+}
+
+updateCalculationBasis();
+
+
+document.querySelector(".pp-form")
+    .addEventListener("submit", function(event) {
+
+        const selectedDays = document.querySelectorAll(
+            'input[name="working_days"]:checked'
+        );
+
+        if (selectedDays.length === 0) {
+
+            event.preventDefault();
+
+            alert("Select at least one working day.");
+
+            return;
+
+        }
+
+        if (!confirm(
+            "Save the updated payroll policy?"
+        )) {
+
+            event.preventDefault();
+
+        }
+
+    });
+
+</script>
+<style>
+
+.pp-workspace {
+    color: #1e293b;
+}
+
+.pp-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 26px;
+}
+
+.pp-header h1 {
+    font-size: 28px;
+    margin: 0 0 8px;
+}
+
+.pp-header p {
+    color: #64748b;
+    margin: 0;
+}
+
+.pp-role {
+    background: #fff7ed;
+    color: #c2410c;
+    padding: 9px 15px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.pp-notice {
+    background: #f1f5f9;
+    padding: 15px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    color: #475569;
+}
+
+.pp-form {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+    margin: 0;
+    max-width: none;
+}
+
+.pp-card {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 26px;
+    margin-bottom: 24px;
+}
+
+.pp-section-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 25px;
+}
+
+.pp-section-header > i {
+    background: #fff7ed;
+    color: #ea580c;
+    padding: 15px;
+    border-radius: 10px;
+    font-size: 22px;
+}
+
+.pp-section-header h2 {
+    font-size: 19px;
+    margin: 0 0 5px;
+}
+
+.pp-section-header p {
+    color: #64748b;
+    font-size: 13px;
+    margin: 0;
+}
+
+.pp-card fieldset {
+    border: none;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+}
+
+.pp-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+}
+
+.pp-full {
+    grid-column: 1 / -1;
+}
+
+.pp-field[hidden] {
+    display: none !important;
+}
+
+.pp-field label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 9px;
+}
+
+.pp-field input,
+.pp-field select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    box-sizing: border-box;
+    background: white;
+    color: #1e293b;
+    font-size: 14px;
+    margin: 0;
+}
+
+.pp-field input:read-only,
+.pp-field input:disabled,
+.pp-field select:disabled {
+    background: #f8fafc;
+}
+
+.pp-info {
+    margin-top: 18px;
+    padding: 14px;
+    border-radius: 8px;
+    background: #f1f5f9;
+    color: #475569;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.pp-working-days {
+    border-top: 1px solid #e2e8f0;
+    margin-top: 24px;
+    padding-top: 20px;
+}
+
+.pp-working-days h3 {
+    font-size: 16px;
+    margin: 0 0 8px;
+}
+
+.pp-working-days p {
+    color: #64748b;
+    font-size: 13px;
+}
+
+.pp-days {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.pp-day {
+    position: relative;
+    cursor: pointer;
+}
+
+.pp-day input {
+    position: absolute;
+    opacity: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    cursor: pointer;
+}
+
+.pp-day span {
+    display: block;
+    padding: 12px 17px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    color: #64748b;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.pp-day input:checked + span {
+    background: #fff7ed;
+    color: #ea580c;
+    border-color: #ea580c;
+}
+
+.pp-day input:focus-visible + span {
+    outline: 2px solid #ea580c;
+    outline-offset: 2px;
+}
+
+.pp-day input:disabled + span {
+    cursor: default;
+}
+
+.pp-rule {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    padding: 18px 0;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.pp-rule:last-child {
+    border-bottom: none;
+}
+
+.pp-rule strong {
+    font-size: 14px;
+}
+
+.pp-rule p {
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.5;
+    margin: 6px 0 0;
+}
+
+.pp-switch {
+    position: relative;
+    width: 46px;
+    height: 26px;
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+.pp-switch input {
+    position: absolute;
+    opacity: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    cursor: pointer;
+}
+
+.pp-slider {
+    position: absolute;
+    inset: 0;
+    background: #cbd5e1;
+    border-radius: 30px;
+    cursor: pointer;
+    transition: 0.2s;
+    pointer-events: none;
+}
+
+.pp-slider::before {
+    content: "";
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    top: 3px;
+    left: 3px;
+    background: white;
+    border-radius: 50%;
+    transition: 0.2s;
+}
+
+.pp-switch input:checked + .pp-slider {
+    background: #ea580c;
+}
+
+.pp-switch input:checked + .pp-slider::before {
+    transform: translateX(20px);
+}
+
+.pp-switch input:focus-visible + .pp-slider {
+    outline: 2px solid #ea580c;
+    outline-offset: 3px;
+}
+
+.pp-switch input:disabled + .pp-slider {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.pp-required {
+    color: #166534;
+    background: #dcfce7;
+    border-radius: 6px;
+    padding: 7px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.pp-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 25px 0;
+}
+
+.pp-actions button {
+    width: auto;
+    margin: 0;
+    padding: 13px 22px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.pp-reset {
+    background: white;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+}
+
+.pp-save {
+    background: #ea580c;
+    color: white;
+    border: 1px solid #ea580c;
+}
+
+.pp-save:hover {
+    background: #c2410c;
+}
+
+@media (max-width: 700px) {
+
+    .pp-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .pp-card {
+        padding: 18px;
+    }
+
+}
+
+</style>
+
+{% endblock %}

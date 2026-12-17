@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}
+Reporting Hierarchy | EmpManage
+{% endblock %}
+
+{% block content %}
+
+<style>
+
+.rh-container {
+    display: grid;
+    gap: 18px;
+}
+
+.rh-heading p {
+    color: #64748b;
+    margin-top: 6px;
+}
+
+.rh-card {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 20px;
+}
+
+.rh-card summary {
+    cursor: pointer;
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.rh-department {
+    color: #64748b;
+    font-size: 13px;
+    margin: 8px 0;
+}
+
+.rh-count {
+    background: #fff7ed;
+    color: #c2410c;
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+}
+
+.rh-employee {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 14px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.rh-employee i {
+    color: #64748b;
+}
+
+.rh-employee small {
+    display: block;
+    color: #64748b;
+    margin-top: 4px;
+}
+
+.rh-employee a {
+    color: #ea580c;
+    text-decoration: none;
+}
+
+</style>
+
+<div class="rh-container">
+
+    <header class="rh-heading">
+
+        <h1>Reporting Hierarchy</h1>
+
+        <p>
+            View managers and their assigned employees.
+        </p>
+
+    </header>
+
+    {% for manager in managers %}
+
+    <details class="rh-card">
+
+        <summary>
+
+            <i class="fa-solid fa-users"></i>
+
+            {{ manager.name }}
+
+            <span class="rh-count">
+                {{ manager.employees|length }}
+                Direct Reports
+            </span>
+
+        </summary>
+
+        <p class="rh-department">
+            Department: {{ manager.department }}
+        </p>
+
+        {% for employee in manager.employees %}
+
+        <div class="rh-employee">
+
+            <i class="fa-solid fa-turn-up fa-rotate-90"></i>
+
+            <i class="fa-solid fa-user"></i>
+
+            <div>
+
+                <a href="{{ url_for(
+                    'employee_profile',
+                    employee_id=employee.id
+                ) }}">
+
+                    {{ employee.name }}
+
+                </a>
+
+                <small>
+                    ID: {{ employee.id }}
+                    |
+                    {{ employee.designation }}
+                </small>
+
+            </div>
+
+        </div>
+
+        {% else %}
+
+            <p class="rh-department">
+                No employees assigned.
+            </p>
+
+        {% endfor %}
+
+    </details>
+
+    {% else %}
+
+        <div class="rh-card">
+            No active managers found.
+        </div>
+
+    {% endfor %}
+
+</div>
+
+{% endblock %}

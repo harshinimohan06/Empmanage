@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Login | EmpManage</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/login.css') }}">
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+
+    <link rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
+</head>
+
+<body>
+
+    <div class="login-container">
+
+        <!-- Left Section -->
+        <section class="login-section">
+
+            <div class="brand">
+                <i class="fa-solid fa-users"></i>
+                EmpManage
+            </div>
+
+            <div class="login-content">
+
+                <p class="welcome">Welcome back!</p>
+
+                <h1>Login to your account</h1>
+
+                <p class="description">
+                    Manage your workforce smarter,
+                    all in one place.
+                </p>
+
+                {% if error %}
+                    <div class="error-message" role="alert">
+                        {{ error }}
+                    </div>
+                {% endif %}
+
+                <form method="POST"
+                      action="{{ url_for('login') }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <div class="input-group">
+                        <i class="fa-regular fa-user"></i>
+
+                        <input type="text"
+                               name="username"
+                               placeholder="Username"
+                               aria-label="Username"
+                               autocomplete="username"
+                               required>
+                    </div>
+
+                    <div class="input-group">
+                        <i class="fa-solid fa-lock"></i>
+
+                        <input type="password"
+                               name="password"
+                               id="password"
+                               placeholder="Password"
+                               aria-label="Password"
+                               autocomplete="current-password"
+                               required>
+
+                        <button type="button"
+                                class="toggle-password"
+                                aria-label="Show password"
+                                onclick="togglePassword(this)">
+                            <i class="fa-regular fa-eye"></i>
+                        </button>
+                    </div>
+
+                    <button type="submit" class="login-btn">
+                        Sign in
+                    </button>
+
+                </form>
+
+                <p class="footer">
+                    Authorized personnel only
+                </p>
+
+            </div>
+
+        </section>
+
+        <!-- Right Section -->
+        <section class="branding-section">
+
+            <div class="circle-group top-circles">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+
+            <div class="branding-content">
+
+                <h2>
+                    Empower your
+                    <span>workforce.</span>
+                    <br>
+                    Simplify your management.
+                </h2>
+
+                <p>
+                    Manage employees, streamline project
+                    assignments and unlock workforce insights
+                    from one centralized platform.
+                </p>
+
+            </div>
+
+            <div class="circle-group bottom-circles">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+
+        </section>
+
+    </div>
+
+    <script>
+        function togglePassword(button) {
+            const password = document.getElementById("password");
+            const icon = button.querySelector("i");
+
+            if (password.type === "password") {
+                password.type = "text";
+                icon.classList.replace("fa-eye", "fa-eye-slash");
+                button.setAttribute("aria-label", "Hide password");
+            } else {
+                password.type = "password";
+                icon.classList.replace("fa-eye-slash", "fa-eye");
+                button.setAttribute("aria-label", "Show password");
+            }
+        }
+    </script>
+
+</body>
+</html>

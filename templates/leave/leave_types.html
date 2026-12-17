@@ -1,0 +1,331 @@
+{% extends "base.html" %}
+{% block title %}Leave Policies | EmpManage{% endblock %}
+
+{% macro field(name, label, kind='text', required=false, minval=none, maxval=none, step=none, maxlength=none, helptext='') %}
+<div class="leave-field" data-policy-field="{{ name }}">
+    <label for="policy_{{ name }}">{{ label }}</label>
+    <input id="policy_{{ name }}" name="{{ name }}" type="{{ kind }}"
+           value="{{ policy_values.get(name, '') }}"
+           {% if required %}required{% endif %}
+           {% if minval is not none %}min="{{ minval }}"{% endif %}
+           {% if maxval is not none %}max="{{ maxval }}"{% endif %}
+           {% if step is not none %}step="{{ step }}"{% endif %}
+           {% if maxlength is not none %}maxlength="{{ maxlength }}"{% endif %}>
+    {% if helptext %}<small>{{ helptext }}</small>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro choice(name, label, options, helptext='') %}
+<div class="leave-field" data-policy-field="{{ name }}">
+    <label for="policy_{{ name }}">{{ label }}</label>
+    <select id="policy_{{ name }}" name="{{ name }}" required>
+        {% set current = policy_values.get(name, '') %}
+        {% if name == 'is_paid' and current == '' and edit_policy and not form_data %}{% set current = '0' %}{% endif %}
+        <option value="" {% if not current %}selected{% endif %}>Select an option</option>
+        {% for value, text in options %}
+        <option value="{{ value }}" {% if current|lower == value %}selected{% endif %}>{{ text }}</option>
+        {% endfor %}
+    </select>
+    {% if helptext %}<small>{{ helptext }}</small>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro flag(name, label, helptext='') %}
+<div class="leave-policy-option" data-policy-field="{{ name }}">
+    <label for="policy_{{ name }}">
+        <input type="checkbox" id="policy_{{ name }}" name="{{ name }}" value="1"
+               {% if policy_values.get(name, '')|lower in ['1','on','true','yes'] %}checked{% endif %}>
+        <span>{{ label }}</span>
+    </label>
+    {% if helptext %}<small>{{ helptext }}</small>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro exception_row(row) %}
+<div class="leave-exception-row">
+    <div class="leave-field">
+        <label>Employee
+            <select name="exception_employee_id" required>
+                <option value="">Select employee</option>
+                {% for employee in employees %}
+                <option value="{{ employee[0] }}" data-employment-status="{{ employee[2] }}"
+                    {% if row.employee_id|string == employee[0]|string %}selected{% endif %}>
+                    {{ employee[1] }} (ID: {{ employee[0] }}){% if employee[2] != 'active' %} — {{ employee[2]|title }}{% endif %}
+                </option>
+                {% endfor %}
+            </select>
+        </label>
+    </div>
+    <div class="leave-field">
+        <label>Applicability
+            <select name="exception_applicability" required>
+                <option value="">Select exception</option>
+                <option value="include" {% if row.applicability == 'include' %}selected{% endif %}>Include</option>
+                <option value="exclude" {% if row.applicability == 'exclude' %}selected{% endif %}>Exclude</option>
+            </select>
+        </label>
+    </div>
+    <div class="leave-field">
+        <label>Reason
+            <textarea name="exception_reason" rows="2" maxlength="500" required>{{ row.reason }}</textarea>
+        </label>
+    </div>
+    <button type="button" class="leave-secondary-btn leave-remove-exception" aria-label="Remove employee exception">Remove</button>
+</div>
+{% endmacro %}
+
+{% block content %}
+<style>
+#leaveTypesWorkspace [hidden] { display: none !important; }
+#leaveTypesWorkspace #leaveTypeForm { width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; box-sizing: border-box; }
+#leaveTypesWorkspace #leaveTypeForm .leave-form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; }
+#leaveTypesWorkspace #leaveTypeForm .leave-policy-selection { min-width: 0 !important; width: 100% !important; border: 0 !important; padding: 0 !important; margin: 0 !important; box-sizing: border-box; overflow: visible !important; align-self: start; }
+#leaveTypesWorkspace #leaveTypeForm .leave-policy-selection legend { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+#leaveTypesWorkspace #leaveTypeForm .leave-group-picker { position: relative; width: 100%; }
+#leaveTypesWorkspace #leaveTypeForm .leave-dropdown-trigger { display: flex !important; align-items: center; justify-content: space-between; width: 100% !important; min-height: 44px; padding: 11px 14px !important; margin: 0 !important; border: 1px solid #d1d5db !important; border-radius: 8px; color: #334155 !important; background: white !important; box-shadow: none !important; text-align: left; cursor: pointer; box-sizing: border-box; }
+#leaveTypesWorkspace #leaveTypeForm .leave-dropdown-trigger::after { content: none !important; }
+#leaveTypesWorkspace #leaveTypeForm .leave-dropdown-menu { position: relative; z-index: 5; background: white; padding: 8px; margin: 6px 0 0; border: 1px solid #d1d5db; border-radius: 8px; box-shadow: 0 5px 12px #0001; box-sizing: border-box; }
+#leaveTypesWorkspace #leaveTypeForm .leave-dropdown-menu[hidden] { display: none !important; }
+#leaveTypesWorkspace #leaveTypeForm .leave-dropdown-menu input[type=search] { display: block !important; width: 100% !important; padding: 10px 12px !important; margin: 0 0 8px !important; border: 1px solid #d1d5db; border-radius: 6px; box-sizing: border-box; }
+#leaveTypesWorkspace #leaveTypeForm .leave-dropdown-menu .leave-choice-list { display: flex !important; flex-direction: column !important; gap: 3px; position: static !important; width: 100%; max-height: 220px; overflow: auto; margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; }
+#leaveTypesWorkspace #leaveTypeForm .leave-dropdown-menu label.leave-choice-item { display: flex !important; align-items: center !important; justify-content: flex-start !important; flex-direction: row !important; gap: 10px !important; width: 100% !important; min-height: 36px; margin: 0 !important; padding: 8px !important; border: 0 !important; border-radius: 5px; box-sizing: border-box; text-align: left !important; cursor: pointer; }
+#leaveTypesWorkspace #leaveTypeForm .leave-dropdown-menu .leave-choice-item[hidden] { display: none !important; }
+#leaveTypesWorkspace #leaveTypeForm .leave-dropdown-menu input[type=checkbox] { display: inline-block !important; width: 17px !important; height: 17px !important; min-width: 17px !important; max-width: 17px !important; flex: 0 0 17px !important; margin: 0 !important; padding: 0 !important; float: none !important; position: static !important; accent-color: #ea580c; }
+#leaveTypesWorkspace #leaveTypeForm .leave-dropdown-menu .leave-choice-item span { display: block !important; flex: 1; width: auto !important; min-width: 0; margin: 0 !important; font-size: 14px; text-align: left !important; overflow-wrap: anywhere; }
+#leaveTypesWorkspace #leaveTypeForm .leave-choice-item:hover, #leaveTypesWorkspace #leaveTypeForm .leave-choice-item:has(input:checked) { background: #fff3e8; }
+#leaveTypesWorkspace #leaveTypeForm .leave-selected-summary { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+#leaveTypesWorkspace #leaveTypeForm .leave-selected-chip { display: inline-flex; align-items: center; gap: 8px; padding: 5px 9px; background: #fff1e5; border: 1px solid #fed7aa; border-radius: 6px; color: #c2410c; font-size: 12px; }
+#leaveTypesWorkspace #leaveTypeForm .leave-selected-chip button { width: auto !important; margin: 0 !important; padding: 0 4px !important; border: 0 !important; background: transparent !important; color: #c2410c !important; box-shadow: none !important; cursor: pointer; }
+#leaveTypesWorkspace #leaveTypeForm .leave-no-options { font-size: 13px; padding: 8px; margin: 0; }
+#leaveTypesWorkspace #leaveTypeForm #addLeaveException:not([hidden]) { display: inline-flex !important; width: auto !important; margin: 10px 0 !important; align-items: center; gap: 8px; }
+@media(max-width:700px) { #leaveTypesWorkspace #leaveTypeForm .leave-form-grid { grid-template-columns: minmax(0,1fr); } }
+</style>
+<div class="emp-leave" id="leaveTypesWorkspace">
+    <div class="leave-header">
+        <div><h1>Leave Policies</h1><p>
+    {% if can_manage_policy %}
+        Configure entitlement, eligibility and restrictions
+        for your organization.
+    {% else %}
+        View organization leave policies, entitlement
+        and eligibility rules.
+    {% endif %}
+</p></div>
+        <a class="leave-secondary-btn" href="{{ url_for('leave_balances_page') }}"><i class="fa-solid fa-scale-balanced"></i> Leave Balances</a>
+    </div>
+    <div class="leave-stat-grid">
+        {% for icon, label, total in [('calendar-days','Total Policies',total_types),('circle-check','Active Policies',active_types),('circle-minus','Inactive Policies',inactive_types)] %}
+        <div class="leave-stat-card"><div class="leave-stat-icon"><i class="fa-solid fa-{{ icon }}"></i></div><div><p>{{ label }}</p><h2>{{ total }}</h2></div></div>
+        {% endfor %}
+    </div>
+    {% if errors %}
+    <div class="leave-errors" role="alert"><strong>Please review the following:</strong><ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>
+    {% endif %}
+    {% if can_manage_policy %}
+    <section class="leave-card" id="leavePolicyCard">
+        <div class="leave-card-heading"><h2>{{ 'Edit Leave Policy' if edit_id is not none else 'Create Leave Policy' }}</h2><p>Complete all four sections before saving.</p></div>
+        <p class="required-note">Fields marked with <span class="required-star">*</span> are mandatory. Some fields become mandatory based on your selections.</p>
+        <form id="leaveTypeForm" class="leave-form leave-policy-wizard" method="POST" action="{{ url_for('leave_types_page') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="save">
+            <input type="hidden" name="policy_version" value="2">
+            <input type="hidden" name="leave_type_id" id="leaveTypeId" value="{{ form_data.get('leave_type_id', edit_id if edit_id is not none else '') }}">
+            <nav id="leaveWizardSteps" class="leave-wizard-steps" aria-label="Policy setup steps" hidden>
+                {% for title in ['Basic Details','Entitlement','Applicability','Restrictions'] %}
+                <button type="button" class="leave-wizard-step" data-step="{{ loop.index0 }}"><span class="leave-step-number">{{ loop.index }}</span><span>{{ title }}</span></button>
+                {% endfor %}
+            </nav>
+
+            <section class="leave-wizard-panel" data-panel="0" aria-labelledby="policyBasicTitle">
+                <h3 id="policyBasicTitle" class="leave-section-title">1. Basic Details</h3>
+                <p>Identify the policy and its validity period.</p>
+                <div class="leave-form-grid">
+                    {{ field('leave_name','Leave Name', required=true,maxlength=100) }}
+                    {{ field('leave_code','Leave Code',required=true,maxlength=20,helptext='1–20 letters, numbers, underscores or hyphens; start with a letter or number.') }}
+                    {{ choice('is_paid','Payment Type',[('1','Paid'),('0','Unpaid')]) }}
+                    {{ field('effective_from','Effective From (Optional)','date') }}
+                    {{ field('effective_until','Effective Until (Optional)','date') }}
+                    <div class="leave-field leave-full-width"><label for="policy_description">Description (Optional)</label><textarea id="policy_description" name="description" maxlength="500" rows="3">{{ policy_values.description }}</textarea></div>
+                </div>
+            </section>
+
+            <section class="leave-wizard-panel" data-panel="1" aria-labelledby="policyEntitlementTitle">
+                <h3 id="policyEntitlementTitle" class="leave-section-title">2. Entitlement</h3>
+                <p>Configure leave crediting and accumulation.</p>
+                <div class="leave-form-grid">
+                    {{ choice('entitlement_type','Entitlement Type',[('fixed','Fixed entitlement'),('experience','Experience-based (engine pending)'),('attendance','Attendance-based (engine pending)'),('grant','Grant-based (engine pending)')]) }}
+                    {{ choice('credit_frequency','Credit Frequency',[('annual','Annually'),('half_yearly','Half-yearly'),('quarterly','Quarterly'),('monthly','Monthly')]) }}
+                    {{ field('annual_allocation','Annual Allocation (Days)','number',true,0,9999.99,'0.01',helptext='Required for paid non-grant policies. Unpaid and grant-based policies store zero.') }}
+                    {{ field('maximum_balance','Maximum Balance (Optional)','number',false,0,9999.99,'0.01',helptext='Leave blank for no configured limit.') }}
+                </div>
+                <div class="leave-policy-grid">
+                    {{ flag('prorate_on_joining','Prorate on joining') }}
+                    {{ flag('allow_carry_forward','Allow carry forward') }}
+                </div>
+                <div id="policyCarryForwardFields" class="leave-form-grid">
+                    {{ field('max_carry_forward','Maximum Carry Forward (Days)','number',false,0,9999.99,'0.01',helptext='Must be positive if carry forward is enabled.') }}
+                    {{ field('carry_forward_expiry_days','Carry-forward Expiry (Days, Optional)','number',false,1,36500,1) }}
+                </div>
+                <p class="leave-info" id="policyAccrualHint">Credit amounts will be calculated by the automatic entitlement engine in Step 40.6.</p>
+            </section>
+
+            <section class="leave-wizard-panel" data-panel="2" aria-labelledby="policyApplicabilityTitle">
+                <h3 id="policyApplicabilityTitle" class="leave-section-title">3. Applicability</h3>
+                <p>Choose eligible groups and individual exceptions.</p>
+                <div class="leave-form-grid">
+                    {{ choice('department_scope','Applicable Departments',[('all','All Departments'),('selected','Selected Departments')]) }}
+                    {{ choice('designation_scope','Applicable Designations',[('all','All Designations'),('selected','Selected Designations')]) }}
+                    <fieldset id="policyDepartmentChoices" class="leave-policy-selection">
+                        <legend>Select Departments <span class="required-star" data-group-star="department" hidden>*</span></legend>
+                        <div class="leave-group-picker">
+                            <button type="button" class="leave-dropdown-trigger" aria-expanded="false" aria-controls="policyDepartmentMenu"><span class="leave-dropdown-label">Select departments</span><span aria-hidden="true">▾</span></button>
+                            <div class="leave-dropdown-menu" id="policyDepartmentMenu" hidden>
+                                <input type="search" id="departmentPolicySearch" data-search-target="policyDepartmentChoices" placeholder="Search departments..." aria-label="Search departments" autocomplete="off">
+                                <div class="leave-choice-list">
+                            {% for department in departments %}
+                            <label class="leave-choice-item" data-choice-label="{{ department[1] }}">
+                                <input type="checkbox" name="department_ids" value="{{ department[0] }}" data-active="{{ '1' if department[2] else '0' }}" {% if department[0]|string in selected_department_ids %}checked{% endif %} {% if not department[2] and department[0]|string not in selected_department_ids %}disabled{% endif %}>
+                                <span>{{ department[1] }}{% if not department[2] %} (Inactive){% endif %}</span>
+                            </label>
+                            {% else %}<p>No departments configured.</p>{% endfor %}
+                        </div>
+                                <p class="leave-no-options" hidden>No matching options.</p>
+                            </div>
+                        </div>
+                        <div class="leave-selected-summary"></div>
+                    </fieldset>
+                    <fieldset id="policyDesignationChoices" class="leave-policy-selection">
+                        <legend>Select Designations <span class="required-star" data-group-star="designation" hidden>*</span></legend>
+                        <div class="leave-group-picker">
+                            <button type="button" class="leave-dropdown-trigger" aria-expanded="false" aria-controls="policyDesignationMenu"><span class="leave-dropdown-label">Select designations</span><span aria-hidden="true">▾</span></button>
+                            <div class="leave-dropdown-menu" id="policyDesignationMenu" hidden>
+                                <input type="search" id="designationPolicySearch" data-search-target="policyDesignationChoices" placeholder="Search designations..." aria-label="Search designations" autocomplete="off">
+                                <div class="leave-choice-list">
+                            {% for designation in designations %}
+                            <label class="leave-choice-item" data-choice-label="{{ designation[1] }}" data-department-id="{{ designation[2] }}">
+                                <input type="checkbox" name="designation_ids" value="{{ designation[0] }}" data-active="{{ '1' if designation[3] else '0' }}" {% if designation[0]|string in selected_designation_ids %}checked{% endif %} {% if not designation[3] and designation[0]|string not in selected_designation_ids %}disabled{% endif %}>
+                                <span>{{ designation[1] }}{% if not designation[3] %} (Inactive){% endif %}</span>
+                            </label>
+                            {% else %}<p>No designations configured.</p>{% endfor %}
+                        </div>
+                                <p class="leave-no-options" hidden>No matching options.</p>
+                            </div>
+                        </div>
+                        <div class="leave-selected-summary"></div>
+                    </fieldset>
+                    {{ field('minimum_service_days','Minimum Service Period (Days)','number',true,0,36500,1) }}
+                </div>
+                <div class="leave-card-heading"><h4>Employee Exceptions (Optional)</h4><p>Inclusion bypasses group filters only. Exclusion denies eligibility. Each exception requires a reason.</p></div>
+                <div id="leaveEmployeeExceptions">
+                    {% for exception in employee_exceptions %}{{ exception_row(exception) }}{% endfor %}
+                </div>
+                <template id="leaveExceptionTemplate">{{ exception_row({'employee_id':'','applicability':'','reason':''}) }}</template>
+                <button type="button" class="leave-secondary-btn" id="addLeaveException" hidden><i class="fa-solid fa-plus"></i> Add Employee Exception</button>
+                <noscript><p>Enable JavaScript to add or remove employee exceptions.</p></noscript>
+            </section>
+
+            <section class="leave-wizard-panel" data-panel="3" aria-labelledby="policyRestrictionsTitle">
+                <h3 id="policyRestrictionsTitle" class="leave-section-title">4. Restrictions</h3>
+                <p>Set application duration, notice and calendar rules.</p>
+                <div class="leave-form-grid">
+                    {{ field('minimum_notice_days','Minimum Notice (Days)','number',true,0,3650,1) }}
+                    {{ field('minimum_leave_days','Minimum Leave Duration (Days)','number',true,0.01,9999.99,'0.01') }}
+                    {{ field('maximum_consecutive_days','Maximum Consecutive Days (Optional)','number',false,0.01,9999.99,'0.01') }}
+                    {{ field('maximum_requests_per_year','Maximum Requests per Year (Optional)','number',false,1,36500,1) }}
+                    {{ field('maximum_advance_days','Maximum Advance Booking Days (Optional)','number',false,0,36500,1) }}
+                </div>
+                <div class="leave-policy-grid">
+                    {{ flag('allow_half_day','Allow half-day leave') }}
+                    {{ flag('allow_hourly_leave','Allow hourly leave (request support pending)') }}
+                    {{ flag('requires_document','Require supporting document (upload support pending)') }}
+                    {{ flag('allow_past_dates','Allow past-date applications') }}
+                    {{ flag('exclude_weekends','Exclude weekends') }}
+                    {{ flag('exclude_public_holidays','Exclude public holidays (calendar pending)') }}
+                    {{ flag('sandwich_rule','Enable sandwich leave rule (engine pending)') }}
+                </div>
+                <div id="leavePolicySummary" class="leave-info" hidden aria-live="polite"></div>
+            </section>
+            <div id="leaveWizardError" class="leave-errors" role="alert" hidden></div>
+            <div class="leave-form-actions">
+                <a class="leave-secondary-btn" href="{{ url_for('leave_types_page') }}" id="cancelLeavePolicy">Cancel</a>
+                <button type="button" id="leaveWizardPrevious" class="leave-secondary-btn" hidden>Previous</button>
+                <button type="button" id="leaveWizardNext" class="leave-primary-btn" hidden>Next <i class="fa-solid fa-arrow-right"></i></button>
+                <button type="submit" id="saveLeaveType" class="leave-primary-btn"><i class="fa-solid fa-floppy-disk"></i> Save Policy</button>
+            </div>
+        </form>
+    </section>
+    {% endif %}
+    <section class="leave-card">
+        <div class="leave-card-heading"><h2>Configured Leave Policies</h2><p>View and manage existing leave policies.</p></div>
+        <div class="leave-form-grid leave-table-filters">
+            <div class="leave-field"><label for="leavePolicySearch">Search policies</label><input type="search" id="leavePolicySearch" placeholder="Search name or code"></div>
+            <div class="leave-field"><label for="leavePolicyStatus">Filter status</label><select id="leavePolicyStatus"><option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
+        </div>
+        <div class="leave-table-wrapper"><table class="leave-table" id="leavePoliciesTable">
+            <thead><tr><th>Policy</th><th>Payment</th><th>Annual Days</th><th>Entitlement</th><th>Frequency</th><th>Applicability</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+                {% for policy in policy_records %}
+                <tr class="leave-policy-row" data-policy-name="{{ policy.leave_name }}" data-policy-code="{{ policy.leave_code }}" data-status="{{ 'active' if policy.is_active else 'inactive' }}">
+                    <td><strong>{{ policy.leave_name }}</strong><br><span class="leave-code">{{ policy.leave_code }}</span></td>
+                    <td><span class="{{ 'leave-paid' if policy.is_paid else 'leave-unpaid' }}">{{ 'Paid' if policy.is_paid else 'Unpaid' }}</span></td>
+                    <td>{{ policy.annual_allocation if policy.is_paid and policy.entitlement_type != 'grant' else '—' }}</td>
+                    <td>{{ policy.entitlement_type|replace('_',' ')|title }}</td>
+                    <td>{{ policy.credit_frequency|replace('_',' ')|title }}</td>
+                    <td>{{ 'All' if policy.department_scope == 'all' else 'Selected' }} departments<br>{{ 'All' if policy.designation_scope == 'all' else 'Selected' }} designations</td>
+                    <td><span class="leave-status {{ 'leave-active' if policy.is_active else 'leave-inactive' }}">{{ 'Active' if policy.is_active else 'Inactive' }}</span></td>
+                   <td>
+    <div class="leave-row-actions">
+
+        {% if can_manage_policy %}
+
+        <a class="leave-edit-btn"
+           href="{{ url_for('leave_types_page',
+                    edit=policy.leave_type_id) }}#leavePolicyCard">
+
+            <i class="fa-solid fa-pen-to-square"></i>
+            Edit
+
+        </a>
+
+        <form method="POST"
+              action="{{ url_for('leave_types_page') }}"
+              class="leave-status-form">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <input type="hidden"
+                   name="leave_type_id"
+                   value="{{ policy.leave_type_id }}">
+
+            <input type="hidden"
+                   name="action"
+                   value="{{ 'deactivate' if policy.is_active else 'activate' }}">
+
+            <button type="submit" class="leave-toggle-btn">
+                {{ 'Deactivate' if policy.is_active else 'Activate' }}
+            </button>
+
+        </form>
+
+        {% else %}
+
+            <span class="leave-view-only">
+                <i class="fa-solid fa-lock"></i>
+                View only
+            </span>
+
+        {% endif %}
+
+    </div>
+</td>
+                </tr>
+                {% else %}<tr><td colspan="8" class="leave-empty">No leave policies configured.</td></tr>{% endfor %}
+                <tr id="leaveNoMatchingPolicies" hidden><td colspan="8" class="leave-empty">No matching policies.</td></tr>
+            </tbody>
+        </table></div>
+    </section>
+</div>
+<script src="{{ url_for('static', filename='js/leave-policy-dropdown.js') }}?v=2" defer></script>
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Database | EmpManage{% endblock %}
+{% block content %}
+<section class="page-header">
+    <h1>Database unavailable</h1>
+    <p>EmpManage could not read PostgreSQL. Check <code>DB_HOST</code>, <code>DB_NAME</code>, <code>DB_USER</code>, and <code>DB_PASSWORD</code> in <code>.env</code>, then refresh.</p>
+</section>
+{% endblock %}

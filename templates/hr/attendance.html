@@ -1,0 +1,546 @@
+{% extends "base.html" %}
+
+{% block title %}Attendance | EmpManage{% endblock %}
+
+{% block content %}
+
+<section class="page-header">
+
+    <div>
+        <h1>Attendance Management</h1>
+
+        <p>Monitor daily employee attendance.</p>
+    </div>
+
+</section>
+
+
+<!-- ATTENDANCE STATISTICS -->
+
+<section class="hr-stats-grid">
+
+    <div class="hr-stat-card">
+
+        <div class="hr-stat-icon">
+            <i class="fa-solid fa-users"></i>
+        </div>
+
+        <p>Employees Listed</p>
+
+        <h2>{{ attendance_stats.total }}</h2>
+
+    </div>
+
+
+    <div class="hr-stat-card">
+
+        <div class="hr-stat-icon hr-icon-green">
+            <i class="fa-solid fa-user-check"></i>
+        </div>
+
+        <p>Present</p>
+
+        <h2>{{ attendance_stats.present }}</h2>
+
+    </div>
+
+
+    <div class="hr-stat-card">
+
+        <div class="hr-stat-icon hr-icon-red">
+            <i class="fa-solid fa-user-xmark"></i>
+        </div>
+
+        <p>Absent</p>
+
+        <h2>{{ attendance_stats.absent }}</h2>
+
+    </div>
+
+
+    <div class="hr-stat-card">
+
+        <div class="hr-stat-icon">
+            <i class="fa-solid fa-clock"></i>
+        </div>
+
+        <p>Late Arrivals</p>
+
+        <h2>{{ attendance_stats.late }}</h2>
+
+    </div>
+
+
+    <div class="hr-stat-card">
+
+        <div class="hr-stat-icon hr-icon-blue">
+            <i class="fa-solid fa-calendar-day"></i>
+        </div>
+
+        <p>Half Day</p>
+
+        <h2>{{ attendance_stats.half_day }}</h2>
+
+    </div>
+
+
+    <div class="hr-stat-card">
+
+        <div class="hr-stat-icon">
+            <i class="fa-solid fa-clipboard-list"></i>
+        </div>
+
+        <p>Not Recorded</p>
+
+        <h2>{{ attendance_stats.not_recorded }}</h2>
+
+    </div>
+
+</section>
+
+
+<!-- DATE FILTER -->
+
+<section class="dashboard-card">
+
+    <div class="card-heading">
+        <h2>Attendance Date</h2>
+    </div>
+
+    <form method="get"
+          action="{{ url_for('hr_attendance') }}">
+
+        <label for="attendance_date">
+            Select Date
+        </label>
+
+        <input type="date"
+               id="attendance_date"
+               name="date"
+               value="{{ selected_date }}"
+               max="{{ current_date }}"
+               required>
+
+        <button type="submit">
+            View Attendance
+        </button>
+
+        <a class="secondary-link"
+           href="{{ url_for('hr_attendance') }}">
+
+            Today
+
+        </a>
+
+    </form>
+
+</section>
+
+
+<!-- ATTENDANCE DIRECTORY -->
+
+<section class="dashboard-card"
+         style="margin-top: 20px;">
+
+    <div class="card-heading">
+
+        <h2>Daily Attendance</h2>
+
+        <span>{{ selected_date | pretty_date }}</span>
+
+    </div>
+
+    {% if selected_date != current_date %}
+
+  <p class="muted">
+    Review historical attendance and confirm
+    missing attendance where applicable.
+</p>
+
+    {% endif %}
+
+    {% if attendance_rows %}
+
+    <div class="table-wrap">
+
+        <table>
+
+            <tr>
+
+                <th>Employee ID</th>
+                <th>Employee</th>
+                <th>Department</th>
+                <th>Check-in</th>
+                <th>Check-out</th>
+                <th>Working Hours</th>
+                <th>Status</th>
+                <th>Arrival</th>
+                <th>Actions</th>
+
+            </tr>
+
+            {% for row in attendance_rows %}
+
+            <tr>
+
+                <td>{{ row[0] }}</td>
+
+                <td>
+
+                    <a href="{{ url_for('employee_profile', employee_id=row[0]) }}">
+
+                        {{ row[1] }}
+
+                    </a>
+
+                </td>
+
+                <td>{{ row[2] }}</td>
+
+                <td>{{ row[3] or '—' }}</td>
+
+               <td>
+    {{ row[4] or '—' }}
+
+    {% if row[10] %}
+        <div style="color:#d97706;
+                    font-size:11px;
+                    margin-top:5px;">
+            Auto Checkout
+        </div>
+    {% endif %}
+</td>
+
+                <td>
+
+                    {% if row[6] is not none %}
+
+                        {{ row[6] // 60 }}h
+                        {{ row[6] % 60 }}m
+
+                    {% else %}
+
+                        —
+
+                    {% endif %}
+
+                </td>
+
+                <td>
+
+                    <span class="status-pill attendance-{{ row[5] }}">
+
+                        {{ row[5] | replace('_', ' ') | title }}
+
+                    </span>
+
+                </td>
+
+                <td>
+
+                    {% if row[3] %}
+
+                        {% if row[7] %}
+
+                            <span class="status-pill attendance-late">
+                                Late
+                            </span>
+
+                        {% else %}
+
+                            <span class="status-pill attendance-present">
+                                On Time
+                            </span>
+
+                        {% endif %}
+
+                    {% else %}
+
+                        —
+
+                    {% endif %}
+
+                </td>
+<td>
+
+    {% if row[9] %}
+
+        <span class="att-locked">
+            <i class="fa-solid fa-lock"></i>
+            Locked
+        </span>
+    
+    {% elif row[8]
+    and selected_date < current_date
+    and row[0] != g.current_user.employee_id
+    and (not row[4] or row[10] or row[11]) %}
+
+    <details style="margin-bottom:10px;">
+
+        <summary style="color:#2563eb; cursor:pointer;">
+            Regularize Attendance
+        </summary>
+
+        <form method="POST"
+              action="{{ url_for(
+                  'regularize_attendance',
+                  employee_id=row[0]
+              ) }}"
+              style="padding:10px; margin:0; box-shadow:none;">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <input type="hidden"
+                   name="attendance_date"
+                   value="{{ selected_date }}">
+
+            <label>Check-in</label>
+
+            <input type="time"
+                   name="check_in"
+                   value="{{ row[3] or '' }}"
+                   required>
+
+            <label>Check-out</label>
+
+            <input type="time"
+                   name="check_out"
+                   required>
+
+            <input type="text"
+                   name="reason"
+                   placeholder="Correction reason"
+                   maxlength="500"
+                   required>
+
+            <button type="submit"
+                    style="background:#2563eb; color:white;
+                           padding:8px 12px; border:0;
+                           border-radius:6px;">
+
+                Save Attendance
+
+            </button>
+
+        </form>
+
+    </details>
+    {% elif row[8] and row[5] in ['present', 'half_day']
+        and row[0] != g.current_user.employee_id %}
+
+        <button type="button"
+                class="att-absent-btn"
+                data-id="{{ row[8] }}"
+                data-name="{{ row[1] }}"
+                onclick="openAbsentModal(this)">
+
+            Mark Absent
+
+        </button>
+
+    {% elif row[5] == 'not_recorded'
+        and selected_date < current_date
+        and row[0] != g.current_user.employee_id %}
+
+        <details style="margin-bottom:12px;">
+
+    <summary style="color:#2563eb; cursor:pointer;">
+        Regularize Attendance
+    </summary>
+
+    <form method="POST"
+          action="{{ url_for(
+              'regularize_attendance',
+              employee_id=row[0]
+          ) }}"
+          style="padding:10px; margin:0; box-shadow:none;">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <input type="hidden"
+               name="attendance_date"
+               value="{{ selected_date }}">
+
+        <label>Check-in</label>
+        <input type="time"
+               name="check_in"
+               required>
+
+        <label>Check-out</label>
+        <input type="time"
+               name="check_out"
+               required>
+
+        <input type="text"
+               name="reason"
+               placeholder="Correction reason"
+               maxlength="500"
+               required>
+
+        <button type="submit"
+                style="background:#2563eb; color:white;
+                       padding:8px 12px;
+                       border-radius:6px; border:none;">
+
+            Save Attendance
+
+        </button>
+
+    </form>
+
+</details>
+
+        <form method="POST"
+              action="{{ url_for(
+                  'confirm_missing_absence',
+                  employee_id=row[0]
+              ) }}"
+              onsubmit="return confirm('Confirm this absence?')"
+              style="padding:0; margin:0; box-shadow:none;">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <input type="hidden"
+                   name="attendance_date"
+                   value="{{ selected_date }}">
+
+            <input type="text"
+                   name="reason"
+                   placeholder="Verification reason"
+                   maxlength="500"
+                   required
+                   style="margin-bottom:8px;">
+
+            <button type="submit"
+                    class="att-absent-btn">
+
+                Confirm Absence
+
+            </button>
+
+        </form>
+
+    {% else %}
+
+        <span>—</span>
+
+    {% endif %}
+
+</td>  
+
+            </tr>
+
+            {% endfor %}
+
+        </table>
+
+    </div>
+
+    {% else %}
+
+    <p class="empty-state">
+        No attendance records available for this date.
+    </p>
+
+    {% endif %}
+
+    <p class="muted" style="margin-top: 15px;">
+        Arrival status is calculated using the current attendance policy.
+    </p>
+
+</section>
+<dialog id="absentModal" class="att-modal">
+
+    <h2>Correct Attendance</h2>
+
+    <p>
+        Employee:
+        <strong id="absentEmployeeName"></strong>
+    </p>
+
+    <form method="POST" id="absentForm">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <label for="absentReason">
+            Reason for correction *
+        </label>
+
+        <textarea id="absentReason"
+                  name="reason"
+                  maxlength="500"
+                  rows="4"
+                  placeholder="Enter the reason..."
+                  required></textarea>
+
+        <p class="att-warning">
+            The existing check-in and check-out will be
+            invalidated. Attendance will be marked absent
+            and locked. Original details will be preserved
+            in the audit history.
+        </p>
+
+        <div class="att-modal-actions">
+
+            <button type="button"
+                    class="att-cancel-btn"
+                    onclick="document.getElementById(
+                        'absentModal'
+                    ).close()">
+
+                Cancel
+
+            </button>
+
+            <button type="submit"
+                    class="att-absent-btn">
+
+                Confirm Absence
+
+            </button>
+
+        </div>
+
+    </form>
+
+</dialog>
+
+<script>
+
+function openAbsentModal(button) {
+
+    const attendanceId = button.dataset.id;
+    const employeeName = button.dataset.name;
+
+    const form = document.getElementById("absentForm");
+
+    const url = "{{ url_for('mark_attendance_absent', attendance_id=0) }}";
+
+    form.action = url.replace(
+        "/0/mark-absent",
+        "/" + attendanceId + "/mark-absent"
+    );
+
+    document.getElementById(
+        "absentEmployeeName"
+    ).textContent = employeeName;
+
+    document.getElementById(
+        "absentReason"
+    ).value = "";
+
+    document.getElementById(
+        "absentModal"
+    ).showModal();
+}
+
+</script>
+{% endblock %}

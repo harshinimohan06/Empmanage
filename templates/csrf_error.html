@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Security Error | EmpManage</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/error.css') }}">
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+
+<body>
+
+    <div class="error-card">
+
+        <div class="error-icon">
+            <i class="fa-solid fa-shield-halved"></i>
+        </div>
+
+        <p class="error-code">400 — Security validation failed</p>
+
+        <h1>Unable to complete your request</h1>
+
+        <p class="description">
+            Your security token may have expired
+            or is invalid. Please reopen the page
+            and try again.
+        </p>
+
+        <div class="error-reason">
+            {{ reason }}
+        </div>
+
+        <a href="{{ url_for('home') }}" class="return-btn">
+            <i class="fa-solid fa-arrow-left"></i>
+            Return to EmpManage
+        </a>
+
+        <p class="footer">
+            EmpManage | Secure Workforce Management
+        </p>
+
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Add Personal Details | EmpManage{% endblock %}
+{% block content %}
+<section class="page-header">
+    <h1>Add personal details</h1>
+    <p>One personal record per employee. Choose someone who does not already have one.</p>
+</section>
+{% include "partials/errors.html" %}
+<form class="page-card" method="post" action="{{ url_for('personal_details') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="employee_id">Employee</label>
+    <div class="autocomplete">
+        <input type="text" id="employee_id" name="employee_id" placeholder="Search ID or name" autocomplete="off" required
+               value="{{ form_data.get('employee_id', '') if form_data else '' }}">
+        <div id="employee-suggestions" class="suggestions"></div>
+    </div>
+
+    <label for="phone">Phone</label>
+    <input type="tel" id="phone" name="phone" pattern="[0-9]{10}" maxlength="10" minlength="10" required
+           value="{{ form_data.get('phone', '') if form_data else '' }}">
+
+    <label for="date_of_birth">Date of birth</label>
+    <input type="date" id="date_of_birth" name="date_of_birth" max="{{ today }}" required
+           value="{{ form_data.get('date_of_birth', '') if form_data else '' }}">
+
+    <label for="gender">Gender</label>
+    <select id="gender" name="gender" required>
+        <option value="">Select gender</option>
+        {% for option in ["Male", "Female", "Other"] %}
+        <option value="{{ option }}" {% if form_data and form_data.get('gender') == option %}selected{% endif %}>{{ option }}</option>
+        {% endfor %}
+    </select>
+
+    <label for="address">Address</label>
+    <textarea id="address" name="address" required>{{ form_data.get('address', '') if form_data else '' }}</textarea>
+
+    <button type="submit">Save details</button>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+const employeeIds = {{ employee_ids | tojson }};
+const employeeInput = document.getElementById("employee_id");
+const suggestions = document.getElementById("employee-suggestions");
+
+function showSuggestions() {
+    const value = employeeInput.value.toLowerCase().trim();
+    suggestions.innerHTML = "";
+    employeeIds.filter(emp =>
+        String(emp[0]).toLowerCase().includes(value) ||
+        String(emp[1]).toLowerCase().includes(value)
+    ).forEach(emp => {
+        const item = document.createElement("div");
+        item.className = "suggestion-item";
+        item.textContent = emp[0] + " — " + emp[1];
+        item.addEventListener("click", function() {
+            employeeInput.value = emp[0];
+            suggestions.innerHTML = "";
+        });
+        suggestions.appendChild(item);
+    });
+}
+
+employeeInput.addEventListener("focus", showSuggestions);
+employeeInput.addEventListener("input", showSuggestions);
+document.addEventListener("click", function(event) {
+    if (!event.target.closest(".autocomplete")) suggestions.innerHTML = "";
+});
+</script>
+{% endblock %}

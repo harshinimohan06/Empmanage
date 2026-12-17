@@ -1,0 +1,499 @@
+{% extends "base.html" %}
+
+{% block title %}Salary Adjustments{% endblock %}
+
+{% block content %}
+
+<div class="adj-page">
+
+    <div class="adj-header">
+        <div>
+            <h1>Salary Adjustments</h1>
+            <p>
+                {{ payroll_record.employee_name }}
+                | Employee ID: {{ payroll_record.employee_id }}
+                | {{ payroll_run.payroll_month[:7] }}
+            </p>
+        </div>
+
+        <a class="adj-back"
+           href="{{ url_for('payroll_dashboard',
+                    month=payroll_run.payroll_month[:7]) }}">
+            ← Back to Payroll
+        </a>
+    </div>
+
+    <!-- Salary Summary -->
+
+    <div class="adj-summary">
+
+        <div class="adj-card">
+            <span>Gross Salary</span>
+            <h2>{{ payroll_record.gross_salary | inr }}</h2>
+        </div>
+
+        <div class="adj-card">
+            <span>Total Earnings</span>
+            <h2>{{ payroll_record.total_earnings | inr }}</h2>
+        </div>
+
+        <div class="adj-card">
+            <span>Total Deductions</span>
+            <h2 class="adj-red">
+                {{ payroll_record.total_deductions | inr }}
+            </h2>
+        </div>
+
+        <div class="adj-card">
+            <span>Net Salary</span>
+            <h2 class="adj-green">
+                {{ payroll_record.net_salary | inr }}
+            </h2>
+        </div>
+
+    </div>
+
+    <!-- Adjustment Form -->
+
+    {% if editable %}
+
+    <div class="adj-card">
+
+        <h2>Add Salary Adjustment</h2>
+
+        <form method="POST"
+              action="{{ url_for('payroll_adjustments_page',
+              payroll_record_id=payroll_record.payroll_record_id) }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <div class="adj-form-grid">
+
+                <div>
+                    <label>Adjustment Type</label>
+
+                    <select name="adjustment_type"
+                            id="adjustmentType"
+                            onchange="updateCategories()"
+                            required>
+
+                        <option value="earning">Earning</option>
+                        <option value="deduction">Deduction</option>
+
+                    </select>
+                </div>
+
+                <div>
+                    <label>Category</label>
+                    <select name="category"
+                            id="category" required>
+                    </select>
+                </div>
+
+                <div>
+                    <label>Amount (₹)</label>
+                    <input type="number"
+                           name="amount"
+                           min="0.01"
+                           step="0.01"
+                           max="9999999999.99"
+                           required>
+                </div>
+
+                <div>
+                    <label>Reference Number</label>
+                    <input type="text"
+                           name="reference_number"
+                           id="referenceNumber"
+                           maxlength="200">
+                </div>
+
+            </div>
+
+            <label>Reason</label>
+
+            <textarea name="reason"
+                      rows="3"
+                      maxlength="1000"
+                      placeholder="Enter adjustment reason"
+                      required></textarea>
+
+            <button class="adj-primary" type="submit">
+                Submit Adjustment
+            </button>
+
+        </form>
+
+    </div>
+
+    {% else %}
+
+    <div class="adj-card">
+        This payroll is locked or no longer editable.
+    </div>
+
+    {% endif %}
+
+    <!-- Adjustment History -->
+
+    <div class="adj-card">
+
+        <h2>Adjustment History</h2>
+
+        <div class="adj-table-wrapper">
+
+            <table class="adj-table">
+
+                <thead>
+                    <tr>
+                        <th>Category</th>
+                        <th>Type</th>
+                        <th>Amount</th>
+                        <th>Reason</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for item in adjustments %}
+
+                    <tr>
+
+                        <td>
+                            {{ item.category
+                               | replace('_', ' ') | title }}
+                        </td>
+
+                        <td>{{ item.adjustment_type | title }}</td>
+
+                        <td class="{{ 'adj-green'
+                            if item.adjustment_type == 'earning'
+                            else 'adj-red' }}">
+
+                            {{ '+' if item.adjustment_type
+                               == 'earning' else '-' }}
+
+                            {{ item.amount | inr }}
+
+                        </td>
+
+                        <td>
+                            {{ item.reason }}
+
+                            {% if item.reference_number %}
+                                <small>
+                                    Ref: {{ item.reference_number }}
+                                </small>
+                            {% endif %}
+                        </td>
+
+                        <td>
+
+                            <span class="adj-status adj-{{ item.status }}">
+                                {{ item.status | title }}
+                            </span>
+
+                        </td>
+
+                        <td>
+
+                            {% if is_admin and editable
+                                and item.status == 'pending'
+                                and item.created_by != current_user_id %}
+
+                            <form method="POST"
+                                  action="{{ url_for(
+                                    'review_payroll_adjustment',
+                                    adjustment_id=item.adjustment_id
+                                  ) }}">
+
+                                <input type="hidden"
+                                       name="csrf_token"
+                                       value="{{ csrf_token() }}">
+
+                                <input type="text"
+                                       name="remarks"
+                                       maxlength="1000"
+                                       placeholder="Review remarks">
+
+                                <button type="submit"
+                                        name="action"
+                                        value="approve"
+                                        class="adj-approve"
+                                        onclick="return confirm('Approve this adjustment?')">
+                                    Approve
+                                </button>
+
+                                <button type="submit"
+                                        name="action"
+                                        value="reject"
+                                        class="adj-reject"
+                                        onclick="return validateRejection(this)">
+                                    Reject
+                                </button>
+
+                            </form>
+
+                            {% elif item.review_remarks %}
+
+                                {{ item.review_remarks }}
+
+                            {% elif item.status == 'pending'
+                                and item.created_by == current_user_id %}
+
+                                Awaiting another Admin
+
+                            {% else %}
+
+                                —
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+                        <td colspan="6" style="text-align:center">
+                            No salary adjustments found.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+const categories = {{ categories | tojson }};
+
+function updateCategories() {
+
+    const type = document.getElementById("adjustmentType").value;
+    const select = document.getElementById("category");
+    const reference = document.getElementById("referenceNumber");
+
+    select.innerHTML = "";
+
+    Object.entries(categories[type]).forEach(([value, label]) => {
+
+        const option = document.createElement("option");
+
+        option.value = value;
+        option.textContent = label;
+
+        select.appendChild(option);
+    });
+
+    reference.required = type === "deduction";
+}
+
+function validateRejection(button) {
+
+    const remarks = button.form.elements["remarks"].value.trim();
+
+    if (!remarks) {
+        alert("Enter a rejection reason.");
+        return false;
+    }
+
+    return confirm("Reject this adjustment?");
+}
+
+if (document.getElementById("adjustmentType")) {
+    updateCategories();
+}
+
+</script>
+
+<style>
+
+.adj-page {
+    color: #1e293b;
+}
+
+.adj-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.adj-header p {
+    color: #64748b;
+}
+
+.adj-back {
+    color: #ea580c;
+    text-decoration: none;
+}
+
+.adj-summary {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+}
+
+.adj-card {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.adj-card span {
+    font-size: 13px;
+}
+
+.adj-card h2 {
+    margin: 10px 0 20px;
+}
+
+.adj-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+}
+
+.adj-page form {
+    max-width: none;
+    background: transparent;
+    box-shadow: none;
+    padding: 0;
+    margin: 0;
+}
+
+.adj-page label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.adj-page input,
+.adj-page select,
+.adj-page textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    margin-bottom: 15px;
+}
+
+.adj-primary,
+.adj-approve,
+.adj-reject {
+    width: auto;
+    border: none;
+    padding: 10px 15px;
+    border-radius: 6px;
+    color: white;
+    cursor: pointer;
+}
+
+.adj-primary {
+    background: #ea580c;
+}
+
+.adj-approve {
+    background: #15803d;
+}
+
+.adj-reject {
+    background: #dc2626;
+}
+
+.adj-green {
+    color: #15803d;
+}
+
+.adj-red {
+    color: #dc2626;
+}
+
+.adj-table-wrapper {
+    overflow-x: auto;
+}
+
+.adj-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.adj-table th,
+.adj-table td {
+    text-align: left;
+    padding: 14px 10px;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 13px;
+}
+
+.adj-table th {
+    background: #f8fafc;
+}
+
+.adj-table small {
+    display: block;
+    color: #64748b;
+}
+
+.adj-status {
+    display: inline-block;
+    padding: 6px 10px;
+    border-radius: 5px;
+    font-weight: 600;
+}
+
+.adj-pending {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.adj-approved {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.adj-rejected {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.adj-cancelled {
+    background: #e2e8f0;
+    color: #475569;
+}
+
+@media (max-width: 800px) {
+    .adj-summary {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 500px) {
+    .adj-summary,
+    .adj-form-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+</style>
+
+{% endblock %}

@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}Add Employee | EmpManage{% endblock %}
+{% block content %}
+<section class="page-header">
+    <h1>Add employee</h1>
+    <p>Create the job record first. Personal details and projects are added after this.</p>
+</section>
+{% include "partials/errors.html" %}
+<form class="page-card" method="post" action="{{ url_for('add_employee') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="id">Employee ID</label>
+    <input type="number" id="id" name="id" min="1" step="1" required
+           value="{{ form_data.get('id', '') if form_data else '' }}">
+
+    <label for="name">Name</label>
+    <input type="text" id="name" name="name" required
+           value="{{ form_data.get('name', '') if form_data else '' }}">
+
+    <label for="email">Email</label>
+    <input type="email" id="email" name="email" required
+           value="{{ form_data.get('email', '') if form_data else '' }}">
+
+    <label for="salary">Salary</label>
+    <input type="number" id="salary" name="salary" min="1" step="0.01" required
+           value="{{ form_data.get('salary', '') if form_data else '' }}">
+
+    <label for="doj">Date of joining</label>
+    <input type="date" id="doj" name="doj" max="{{ today }}" required
+           value="{{ form_data.get('doj', '') if form_data else '' }}">
+       <label for="department_id">Department</label>
+
+<select id="department_id"
+        name="department_id"
+        required>
+
+    <option value="">Select Department</option>
+
+    {% for dept in departments %}
+
+    <option value="{{ dept[0] }}"
+        {% if form_data and form_data.get('department_id') == dept[0]|string %}
+            selected
+        {% endif %}>
+
+        {{ dept[1] }}
+
+    </option>
+
+    {% endfor %}
+
+</select>
+
+
+<label for="designation_id">Designation</label>
+
+<select id="designation_id"
+        name="designation_id"
+        required>
+
+    <option value="">Select Designation</option>
+
+</select>
+
+    <button type="submit">Add employee</button>
+</form>
+{% endblock %}
+{% block scripts %}
+
+<script>
+
+const designations = {{ designations | tojson }};
+
+const departmentSelect =
+    document.getElementById("department_id");
+
+const designationSelect =
+    document.getElementById("designation_id");
+
+const previousDesignation =
+    {{ (form_data.get('designation_id', '') if form_data else '') | tojson }};
+
+
+function loadDesignations(selectedDesignation = "") {
+
+    const departmentId = departmentSelect.value;
+
+    designationSelect.innerHTML =
+        '<option value="">Select Designation</option>';
+
+    const filteredDesignations = designations.filter(
+        des => String(des[2]) === departmentId
+    );
+
+    filteredDesignations.forEach(des => {
+
+        const option = document.createElement("option");
+
+        option.value = des[0];
+        option.textContent = des[1];
+
+        if (String(des[0]) === String(selectedDesignation)) {
+
+            option.selected = true;
+
+        }
+
+        designationSelect.appendChild(option);
+
+    });
+
+    if (departmentId && filteredDesignations.length === 0) {
+
+        designationSelect.options[0].textContent =
+            "No active designations available";
+
+    }
+
+    designationSelect.disabled =
+        !departmentId || filteredDesignations.length === 0;
+
+}
+
+
+departmentSelect.addEventListener("change", function() {
+
+    loadDesignations();
+
+});
+
+
+loadDesignations(previousDesignation);
+
+</script>
+
+{% endblock %}

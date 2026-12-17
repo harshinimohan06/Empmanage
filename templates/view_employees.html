@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Employees | EmpManage{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1>Employees</h1>
+        <p>{{ employees|length }} records</p>
+    </div>
+
+    <a class="primary-link" href="{{ url_for('add_employee') }}">
+        Add employee
+    </a>
+</section>
+<form method="GET"
+      action="{{ url_for('view_employees') }}"
+      class="employee-filter">
+
+    <input type="text"
+           name="search"
+           value="{{ search }}"
+           placeholder="Search employee or manager...">
+
+    <select name="manager">
+
+        <option value="">
+            All Managers
+        </option>
+
+        <option value="unassigned"
+            {% if selected_manager == 'unassigned' %}
+                selected
+            {% endif %}>
+
+            No Manager Assigned
+
+        </option>
+
+        {% for m in managers %}
+
+        <option value="{{ m[0] }}"
+            {% if selected_manager == m[0]|string %}
+                selected
+            {% endif %}>
+
+            {{ m[1] }}
+
+        </option>
+
+        {% endfor %}
+
+    </select>
+
+    <button type="submit">
+        <i class="fa-solid fa-filter"></i>
+        Filter
+    </button>
+
+    <a href="{{ url_for('view_employees') }}"
+       class="filter-reset">
+        Reset
+    </a>
+
+</form>
+{% if employees %}
+<div class="table-wrap">
+    <table>
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Department</th>
+<th>Designation</th>
+<th>Reporting Manager</th>
+            <th>Salary</th>
+            <th>Joined</th>
+            <th>Onboarding Status</th>
+            <th>Employment Status</th>
+        </tr>
+
+        {% for emp in employees %}
+        <tr>
+            <td>{{ emp[0] }}</td>
+
+            <td>
+                <a href="{{ url_for('employee_profile', employee_id=emp[0]) }}">
+                    {{ emp[1] }}
+                </a>
+            </td>
+
+            <td>{{ emp[2] }}</td>
+            <td>
+    {{ emp[7] or "Not assigned" }}
+</td>
+
+<td>
+    {{ emp[8] or "Not assigned" }}
+</td>
+<td>
+    {% if emp[9] == 'Not assigned' %}
+
+        <span style="color: #d97706;">
+            Not assigned
+        </span>
+
+    {% else %}
+
+        {{ emp[9] }}
+
+    {% endif %}
+</td>
+            <td>{{ emp[3] | inr }}</td>
+            <td>{{ emp[4] | pretty_date }}</td>
+
+            <td>
+                <span class="status-pill status-{{ emp[5] }}">
+                    {{ emp[5] | replace('_', ' ') | title }}
+                </span>
+            </td>
+
+            <td>
+                <span class="status-pill status-{{ emp[6] }}">
+                    {{ emp[6] | title }}
+                </span>
+            </td>
+
+        </tr>
+        {% endfor %}
+
+    </table>
+</div>
+
+{% else %}
+<p class="empty-state">
+    No employees yet. Add the first record to start the directory.
+</p>
+{% endif %}
+
+{% endblock %}

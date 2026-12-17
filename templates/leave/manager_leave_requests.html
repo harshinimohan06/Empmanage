@@ -1,0 +1,517 @@
+{% extends 'base.html' %}
+
+{% block title %}Leave Requests | EmpManage{% endblock %}
+
+{% block content %}
+
+<style>
+#managerLeaveRequests {
+    display: grid;
+    gap: 18px;
+    color: #172033;
+    width: 100%;
+    min-width: 0;
+}
+
+#managerLeaveRequests h1,
+#managerLeaveRequests p {
+    margin: 0;
+}
+
+#managerLeaveRequests .mr-muted {
+    color: #64748b;
+    font-size: 14px;
+}
+
+#managerLeaveRequests .mr-card {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 18px;
+    overflow-x: auto;
+}
+
+#managerLeaveRequests table {
+    width: 100%;
+    min-width: 760px;
+    border-collapse: collapse;
+    margin: 0;
+    box-shadow: none;
+}
+
+#managerLeaveRequests th,
+#managerLeaveRequests td {
+    font-size: 13px;
+    padding: 12px;
+    text-align: left;
+    vertical-align: top;
+    color: #172033;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+#managerLeaveRequests th {
+    background: #f8fafc;
+}
+
+.mr-reason {
+    min-width: 180px;
+    max-width: 280px;
+    text-align: left !important;
+    vertical-align: middle;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    text-indent: 0;
+    line-height: 1.5;
+    padding: 12px 15px;
+}
+
+#managerLeaveRequests .mr-status {
+    display: inline-block;
+    border-radius: 6px;
+    padding: 5px 9px;
+    background: #f1f5f9;
+}
+
+#managerLeaveRequests .mr-pending {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+#managerLeaveRequests .mr-approved {
+    background: #dcfce7;
+    color: #166534;
+}
+
+#managerLeaveRequests .mr-rejected {
+    background: #fee2e2;
+    color: #991b1b;
+}
+#managerLeaveRequests .mr-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+#managerLeaveRequests .mr-approve-btn,
+#managerLeaveRequests .mr-reject-btn,
+#managerLeaveRequests .mr-cancel-btn {
+    border: none;
+    border-radius: 7px;
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    width: auto;
+    margin: 0;
+    white-space: nowrap;
+}
+
+#managerLeaveRequests .mr-approve-btn {
+    background: #16a34a;
+    color: white;
+}
+
+#managerLeaveRequests .mr-reject-btn {
+    background: #dc2626;
+    color: white;
+}
+
+#managerLeaveRequests .mr-cancel-btn {
+    background: #f1f5f9;
+    color: #172033;
+}
+
+#leaveReviewModal {
+    box-sizing: border-box;
+    width: min(500px, calc(100vw - 32px));
+    max-height: 90vh;
+    border: none;
+    border-radius: 14px;
+    padding: 24px;
+    margin: auto;
+    overflow-y: auto;
+    box-shadow: 0 15px 50px rgba(0,0,0,0.15);
+}
+
+#leaveReviewModal::backdrop {
+    background: rgba(15,23,42,0.5);
+}
+
+#leaveReviewModal .mr-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+#leaveReviewModal h2 {
+    font-size: 20px;
+    margin: 0;
+}
+
+#leaveReviewModal form {
+    display: block;
+    width: 100%;
+    max-width: none;
+    padding: 0;
+    margin: 0;
+    background: transparent;
+    box-shadow: none;
+    border: none;
+}
+
+#leaveReviewModal label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+#leaveReviewModal textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 12px;
+    font: inherit;
+    resize: vertical;
+}
+
+#leaveReviewModal .mr-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 20px;
+}
+</style>
+
+<div id="managerLeaveRequests">
+
+   <header>
+
+    <h1>
+        {% if g.current_user.role == 'admin' %}
+            All Leave Requests
+        {% else %}
+            Team Leave Requests
+        {% endif %}
+    </h1>
+
+    <p class="mr-muted">
+        {% if g.current_user.role == 'admin' %}
+            View and review leave requests from all employees.
+        {% else %}
+            Requests from your current direct reports.
+        {% endif %}
+    </p>
+
+</header>
+
+    <section class="mr-card">
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Employee</th>
+                    {% if g.current_user.role == 'admin' %}
+    <th>Reporting Manager</th>
+{% endif %}
+                    <th>Leave Type</th>
+                    <th>From</th>
+                    <th>To</th>
+                    <th>Days</th>
+                    <th>Reason</th>
+                    <th>Status</th>
+                    <th>Review Remarks</th>
+                    <th>Document</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for r in rows %}
+
+                <tr>
+                    <td>
+                        <strong>{{ r[1] }}</strong>
+                        <br>
+                        <small>ID: {{ r[0] }}</small>
+                    </td>
+                    {% if g.current_user.role == 'admin' %}
+    <td>
+        {{ r[14] }}
+    </td>
+{% endif %}
+
+                <td>
+    <strong>{{ r[2] }}</strong>
+
+    {% if r[12] %}
+
+        <div class="ml-session ml-half-day">
+
+            {% if r[13] == 'first_half' %}
+                First Half (FN)
+            {% elif r[13] == 'second_half' %}
+                Second Half (AN)
+            {% endif %}
+
+        </div>
+
+    {% else %}
+
+        <div class="ml-session">
+            Full Day
+        </div>
+
+    {% endif %}
+</td>
+
+                    <td>
+                        {{ r[3].strftime('%d %b %Y') }}
+                    </td>
+
+                    <td>
+                        {{ r[4].strftime('%d %b %Y') }}
+                    </td>
+
+                    <td>{{ '%.2f'|format(r[5]) }}</td>
+
+                  <td class="mr-reason">{{ r[6] | trim }}</td>
+
+                    <td>
+    <span class="mr-status mr-{{ r[7] }}">
+        {{ r[7]|title }}
+    </span>
+</td>
+
+<!-- REVIEW REMARKS -->
+
+<td class="mr-reason">{{ (r[10] or '—') | trim }}</td>
+<td>
+
+    {% if r[11] %}
+
+        <a href="{{ url_for(
+            'download_leave_document',
+            request_id=r[9]
+        ) }}"
+           class="mr-document-link">
+
+            <i class="fa-solid fa-file-arrow-down"></i>
+            Download
+
+        </a>
+
+    {% else %}
+
+        <span class="mr-muted">—</span>
+
+    {% endif %}
+
+</td>
+<!-- APPROVE / REJECT ACTIONS -->
+
+<td>
+
+    {% if r[7] == 'pending' %}
+
+        <div class="mr-actions">
+
+            <button type="button"
+                    class="mr-approve-btn"
+                    data-request-id="{{ r[9] }}"
+                    onclick="openLeaveReview(this.dataset.requestId, 'approve')">
+
+                <i class="fa-solid fa-check"></i>
+                Approve
+
+            </button>
+
+            <button type="button"
+                    class="mr-reject-btn"
+                    data-request-id="{{ r[9] }}"
+                    onclick="openLeaveReview(this.dataset.requestId, 'reject')">
+
+                <i class="fa-solid fa-xmark"></i>
+                Reject
+
+            </button>
+
+        </div>
+
+    {% else %}
+
+        <span class="mr-muted">
+            Reviewed
+        </span>
+
+    {% endif %}
+
+</td>
+                </tr>
+
+                {% else %}
+
+                <tr>
+                    <td colspan="10" class="mr-empty">
+                        No team leave requests found.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+        </table>
+
+    </section>
+<dialog id="leaveReviewModal">
+
+    <div class="mr-modal-header">
+
+        <h2 id="reviewTitle">
+            Review Leave Request
+        </h2>
+
+        <button type="button"
+                class="mr-cancel-btn"
+                onclick="document.getElementById(
+                    'leaveReviewModal'
+                ).close()">
+
+            <i class="fa-solid fa-xmark"></i>
+
+        </button>
+
+    </div>
+
+    <form method="POST" id="leaveReviewForm">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <input type="hidden"
+               name="action"
+               id="reviewAction">
+
+        <label for="reviewRemarks"
+               id="remarksLabel">
+
+            Remarks
+
+        </label>
+
+        <textarea name="remarks"
+                  id="reviewRemarks"
+                  maxlength="500"
+                  rows="4"
+                  placeholder="Enter review remarks"
+                  {% if g.current_user.role == 'admin' %}
+    required
+{% endif %}></textarea>
+
+        <div class="mr-modal-actions">
+
+            <button type="button"
+                    class="mr-cancel-btn"
+                    onclick="document.getElementById(
+                        'leaveReviewModal'
+                    ).close()">
+
+                Cancel
+
+            </button>
+
+            <button type="submit"
+                    id="confirmReviewBtn">
+
+                Confirm
+
+            </button>
+
+        </div>
+
+    </form>
+
+</dialog>
+</div>
+<script>
+
+function openLeaveReview(requestId, action) {
+
+    const modal = document.getElementById(
+        "leaveReviewModal"
+    );
+
+    const form = document.getElementById(
+        "leaveReviewForm"
+    );
+
+    const remarks = document.getElementById(
+        "reviewRemarks"
+    );
+
+    const confirmBtn = document.getElementById(
+        "confirmReviewBtn"
+    );
+
+    const urlTemplate = "{{ url_for('review_leave_request', request_id=0) }}";
+
+    form.action = urlTemplate.replace(
+        "/0/review",
+        "/" + requestId + "/review"
+    );
+
+    document.getElementById(
+        "reviewAction"
+    ).value = action;
+
+    remarks.value = "";
+
+    if (action === "approve") {
+
+        document.getElementById(
+            "reviewTitle"
+        ).textContent = "Approve Leave Request";
+
+    const isAdmin =
+        "{{ (g.current_user.role == 'admin') | tojson }}" === "true";
+
+document.getElementById(
+    "remarksLabel"
+).textContent = isAdmin
+    ? "Reason for Administrative Approval *"
+    : "Remarks (Optional)";
+
+remarks.required = isAdmin;
+
+        confirmBtn.textContent = "Confirm Approval";
+        confirmBtn.className = "mr-approve-btn";
+
+    } else {
+
+        document.getElementById(
+            "reviewTitle"
+        ).textContent = "Reject Leave Request";
+
+        document.getElementById(
+            "remarksLabel"
+        ).textContent = "Reason for Rejection *";
+
+        remarks.required = true;
+
+        confirmBtn.textContent = "Confirm Rejection";
+        confirmBtn.className = "mr-reject-btn";
+
+    }
+
+    modal.showModal();
+}
+
+</script>
+{% endblock %}

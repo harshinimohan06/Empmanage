@@ -1,0 +1,1616 @@
+{% extends 'base.html' %}
+
+{% block title %}My Leaves | EmpManage{% endblock %}
+
+{% block content %}
+
+<style>
+
+#myLeaves {
+    display: grid;
+    gap: 20px;
+    width: 100%;
+    min-width: 0;
+    color: #172033;
+}
+
+#myLeaves * {
+    box-sizing: border-box;
+}
+
+#myLeaves h1,
+#myLeaves h2,
+#myLeaves h3,
+#myLeaves p {
+    margin: 0;
+}
+
+#myLeaves h1 {
+    font-size: 28px;
+}
+
+#myLeaves h2 {
+    font-size: 18px;
+}
+
+#myLeaves h3 {
+    font-size: 15px;
+}
+
+#myLeaves .ml-muted {
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+#myLeaves .ml-card {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 18px;
+    min-width: 0;
+}
+
+#myLeaves .ml-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+#myLeaves .ml-stats {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(min(180px,100%),1fr));
+    gap: 14px;
+}
+
+#myLeaves .ml-stat {
+    display: grid;
+    gap: 10px;
+}
+
+#myLeaves .ml-stat i {
+    font-size: 20px;
+    color: #ea580c;
+}
+
+#myLeaves .ml-value {
+    font-size: 26px;
+    font-weight: 700;
+}
+
+#myLeaves .ml-value small {
+    font-size: 12px;
+    color: #64748b;
+}
+
+#myLeaves .ml-balances {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(min(260px,100%),1fr));
+    gap: 14px;
+    margin-top: 14px;
+}
+
+#myLeaves .ml-balance {
+    display: grid;
+    gap: 14px;
+}
+
+#myLeaves .ml-available {
+    color: #ea580c;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+#myLeaves .ml-track {
+    height: 7px;
+    background: #e2e8f0;
+    border-radius: 99px;
+    overflow: hidden;
+}
+
+#myLeaves .ml-fill {
+    height: 100%;
+    background: #ea580c;
+    border-radius: 99px;
+}
+
+#myLeaves .ml-details {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    font-size: 13px;
+}
+
+#myLeaves .ml-details strong {
+    display: block;
+    margin-top: 4px;
+}
+
+#myLeaves .ml-table-wrap {
+    overflow-x: auto;
+    margin-top: 14px;
+}
+
+#myLeaves table {
+    width: 100%;
+    min-width: 540px;
+    border-collapse: collapse;
+    margin: 0;
+    box-shadow: none;
+    background: white;
+}
+
+#myLeaves th,
+#myLeaves td {
+    padding: 12px;
+    text-align: left;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 13px;
+    color: #172033;
+}
+
+#myLeaves th {
+    background: #f8fafc;
+}
+
+/* LEAVE STATUS BADGES */
+
+#myLeaves .ml-status {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* Approved - Green */
+
+#myLeaves .ml-status.ml-approved {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+/* Rejected - Red */
+
+#myLeaves .ml-status.ml-rejected {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+/* Pending - Orange */
+
+#myLeaves .ml-status.ml-pending {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+/* Cancelled - Grey */
+
+#myLeaves .ml-status.ml-cancelled {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+#myLeaves .ml-empty {
+    padding: 24px;
+    text-align: center;
+    color: #64748b;
+}
+#myLeaves .ml-apply-btn {
+    background: #ea580c;
+    color: white;
+    border: none;
+    padding: 11px 18px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+#myLeaves .ml-apply-btn:hover {
+    background: #c2410c;
+}
+
+#applyLeaveModal {
+    width: min(540px, 92vw);
+    max-height: 90vh;
+    border: none;
+    border-radius: 14px;
+    padding: 24px;
+    margin: auto;
+    overflow-y: auto;
+    box-shadow: 0 15px 50px rgba(0,0,0,0.15);
+}
+
+#applyLeaveModal::backdrop {
+    background: rgba(15,23,42,0.5);
+    backdrop-filter: blur(2px);
+}
+
+#applyLeaveModal .ml-form-group {
+    display: grid;
+    gap: 8px;
+    margin-top: 18px;
+}
+
+#applyLeaveModal label {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+#applyLeaveModal input,
+#applyLeaveModal select,
+#applyLeaveModal textarea {
+    width: 100%;
+    padding: 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font: inherit;
+}
+
+#applyLeaveModal textarea {
+    resize: vertical;
+}
+
+#applyLeaveModal .ml-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+#applyLeaveModal .ml-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+#applyLeaveModal .ml-cancel-btn {
+    background: #f1f5f9;
+    color: #172033;
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+    padding: 10px 16px;
+    cursor: pointer;
+}
+
+@media (max-width: 480px) {
+    #applyLeaveModal .ml-form-grid {
+        grid-template-columns: 1fr;
+    }
+}
+/* Leave application modal alignment */
+
+#myLeaves #applyLeaveModal {
+    width: min(600px, calc(100vw - 32px));
+    max-height: 90vh;
+    padding: 28px;
+    border: none;
+    border-radius: 14px;
+    margin: auto;
+    overflow-y: auto;
+}
+
+/* Remove unwanted global form styling */
+
+#applyLeaveModal form {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+    border: none;
+    border-radius: 0;
+    display: block;
+}
+
+#applyLeaveModal .ml-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 20px;
+    min-width: 0;
+}
+
+#applyLeaveModal .ml-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    width: 100%;
+}
+
+#applyLeaveModal input,
+#applyLeaveModal select,
+#applyLeaveModal textarea {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 14px;
+    background: white;
+}
+
+#applyLeaveModal label {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+#applyLeaveModal textarea {
+    min-height: 100px;
+    resize: vertical;
+}
+
+#applyLeaveModal .ml-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+#applyLeaveModal button {
+    width: auto;
+    margin: 0;
+}
+
+#applyLeaveModal button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+    #applyLeaveModal .ml-form-grid {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+
+    #myLeaves #applyLeaveModal {
+        padding: 20px;
+    }
+}
+.ml-review-remarks {
+    margin-top: 12px;
+    padding: 12px 15px;
+    background: #f8fafc;
+    border-left: 3px solid #ea580c;
+    border-radius: 6px;
+    overflow-wrap: anywhere;
+}
+
+.ml-review-remarks strong {
+    font-size: 13px;
+    color: #475569;
+}
+
+.ml-review-remarks p {
+    margin: 6px 0;
+    font-size: 13px;
+    color: #334155;
+}
+
+.ml-review-remarks small {
+    font-size: 11px;
+    color: #64748b;
+}
+/* MANAGER REVIEW REMARKS */
+
+.ml-remarks-cell {
+    min-width: 200px;
+    max-width: 300px;
+    white-space: normal;
+    vertical-align: middle;
+}
+
+.ml-remarks-content {
+    line-height: 1.6;
+}
+
+.ml-remarks-content p {
+    margin: 0 0 5px;
+    font-size: 13px;
+    color: #334155;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.ml-remarks-content small {
+    display: block;
+    color: #64748b;
+    font-size: 11px;
+}
+
+.ml-remarks-muted {
+    color: #94a3b8;
+    font-size: 12px;
+    font-style: italic;
+}
+/* LEAVE STATUS BADGES */
+/* LEAVE CANCELLATION */
+
+#myLeaves .ml-action-cell {
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+#myLeaves .ml-cancel-request-btn {
+    background: white;
+    border: 1px solid #fecaca;
+    color: #dc2626;
+    padding: 8px 12px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    width: auto;
+    margin: 0;
+}
+
+#myLeaves .ml-cancel-request-btn:hover {
+    background: #fef2f2;
+    border-color: #dc2626;
+}
+
+/* CONFIRMATION MODAL */
+
+#cancelLeaveModal {
+    width: min(460px, calc(100vw - 32px));
+    max-height: 90vh;
+    overflow-y: auto;
+    border: none;
+    border-radius: 16px;
+    padding: 28px;
+    margin: auto;
+    text-align: center;
+    box-shadow: 0 15px 50px rgba(0,0,0,0.15);
+}
+
+#cancelLeaveModal::backdrop {
+    background: rgba(15,23,42,0.5);
+    backdrop-filter: blur(2px);
+}
+
+#cancelLeaveModal .ml-cancel-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 18px;
+    border-radius: 50%;
+    background: #fee2e2;
+    color: #dc2626;
+    font-size: 26px;
+}
+
+#myLeaves #cancelLeaveModal h2 {
+    margin-bottom: 12px;
+    font-size: 21px;
+}
+
+#myLeaves #cancelLeaveModal p {
+    line-height: 1.7;
+    color: #64748b;
+}
+
+#cancelLeaveModal form {
+    display: block;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+}
+
+#cancelLeaveModal .ml-cancel-modal-actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+#cancelLeaveModal .ml-keep-request-btn,
+#cancelLeaveModal .ml-confirm-cancel-btn {
+    width: auto;
+    margin: 0;
+    padding: 11px 16px;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#cancelLeaveModal .ml-keep-request-btn {
+    background: #f1f5f9;
+    color: #334155;
+}
+
+#cancelLeaveModal .ml-confirm-cancel-btn {
+    background: #dc2626;
+    color: white;
+}
+
+#cancelLeaveModal .ml-confirm-cancel-btn:hover {
+    background: #b91c1c;
+}
+/* SUPPORTING DOCUMENT UPLOAD */
+
+#applyLeaveModal .ml-upload-area {
+    display: grid;
+    gap: 12px;
+    padding: 18px;
+    border: 2px dashed #cbd5e1;
+    border-radius: 10px;
+    background: #f8fafc;
+}
+
+#applyLeaveModal .ml-upload-area i {
+    color: #ea580c;
+    font-size: 25px;
+    text-align: center;
+}
+
+#applyLeaveModal .ml-upload-area small {
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+#applyLeaveModal .ml-document-info {
+    color: #b45309;
+    background: #fff7ed;
+    border-radius: 6px;
+    padding: 10px;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+#applyLeaveModal input[type="file"]::file-selector-button {
+    background: #ea580c;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    padding: 8px 12px;
+    margin-right: 10px;
+    cursor: pointer;
+}
+/* HALF DAY LEAVE */
+
+#applyLeaveModal #halfDayPolicyMessage {
+    font-size: 12px;
+    color: #64748b;
+    line-height: 1.5;
+}
+
+#applyLeaveModal input[readonly] {
+    background: #f1f5f9;
+    color: #64748b;
+    cursor: not-allowed;
+}
+
+#applyLeaveModal select option:disabled {
+    color: #94a3b8;
+}
+/* Leave session display */
+
+.ml-session {
+    font-size: 11px;
+    font-weight: 500;
+    color: #64748b;
+    margin-top: 5px;
+}
+
+.ml-half-day {
+    display: table;
+    background: #eff6ff;
+    color: #1d4ed8;
+    padding: 4px 8px;
+    border-radius: 5px;
+}
+/* UNPAID LEAVE WARNING */
+
+.ml-unpaid-warning {
+    background: #fff7ed;
+    border: 1px solid #fed7aa;
+    border-left: 4px solid #ea580c;
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-top: 12px;
+    color: #9a3412;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.ml-unpaid-warning strong {
+    font-size: 14px;
+}
+
+.ml-unpaid-warning p {
+    margin: 6px 0 0;
+}
+
+</style>
+
+
+<div id="myLeaves">
+
+    <!-- PAGE HEADER -->
+
+   <header class="ml-line">
+
+    <div>
+        <h1>My Leaves</h1>
+
+        <p class="ml-muted">
+            View and manage your personal leaves.
+        </p>
+    </div>
+
+    {% if not account_based|default(false) %}
+
+        <button type="button"
+                class="ml-apply-btn"
+                onclick="document.getElementById('applyLeaveModal').showModal()">
+
+            <i class="fa-solid fa-plus"></i>
+            Apply for Leave
+
+        </button>
+
+    {% endif %}
+
+</header>
+
+
+    <!-- ACCOUNT INFORMATION -->
+
+    <section class="ml-card ml-line"
+             aria-label="Account details">
+
+        <div>
+
+            <h2>{{ employee_name }}</h2>
+
+            <p class="ml-muted">
+
+                {% if account_based|default(false) %}
+
+                    User ID: {{ user_id }}
+
+                {% else %}
+
+                    Employee ID: {{ employee_id }}
+
+                {% endif %}
+
+                · {{ g.current_user.role|title }}
+
+            </p>
+
+        </div>
+
+        <strong>{{ leave_year }}</strong>
+
+    </section>
+
+
+    <!-- LEAVE SUMMARY CARDS -->
+
+    <section class="ml-stats"
+             aria-label="Leave summary">
+
+        {% for key, label, icon in [
+
+            ('allocated', 'Total Allocated', 'calendar-days'),
+
+            ('available', 'Available Leave', 'calendar-check'),
+
+            ('used', 'Leave Used', 'calendar-minus'),
+
+            ('pending', 'Pending Leave', 'clock')
+
+        ] %}
+
+            <div class="ml-card ml-stat">
+
+                <i class="fa-solid fa-{{ icon }}"
+                   aria-hidden="true"></i>
+
+                <p class="ml-muted">
+                    {{ label }}
+                </p>
+
+                <p class="ml-value">
+
+                    {{ '%.2f'|format(totals[key]) }}
+
+                    <small>days</small>
+
+                </p>
+
+            </div>
+
+        {% endfor %}
+
+    </section>
+
+
+    <!-- INDIVIDUAL LEAVE BALANCES -->
+
+    <section aria-labelledby="mlBalancesHeading">
+
+        <h2 id="mlBalancesHeading">
+            My Leave Balances
+        </h2>
+
+        <div class="ml-balances">
+
+            {% for b in balances %}
+
+                <article class="ml-card ml-balance">
+
+                    <div class="ml-line">
+
+                        <h3>
+
+                            {{ b.leave_name }}
+
+                            {% if not b.is_active %}
+                                (Inactive)
+                            {% endif %}
+
+                        </h3>
+
+                        <span class="ml-available">
+
+                            {{ '%.2f'|format(b.available_days) }}
+
+                            days
+
+                        </span>
+
+                    </div>
+
+
+                    <!-- BALANCE PROGRESS BAR -->
+
+                    {% set percent =
+                        [[b.available_percent, 0]|max, 100]|min
+                    %}
+
+                    <svg class="ml-track"
+                         width="100%"
+                         height="7"
+                         viewBox="0 0 100 7"
+                         preserveAspectRatio="none"
+                         role="progressbar"
+                         aria-label="Available proportion of {{ b.leave_name }}"
+                         aria-valuemin="0"
+                         aria-valuemax="100"
+                         aria-valuenow="{{ percent }}">
+
+                        <rect class="ml-fill"
+                              x="0"
+                              y="0"
+                              width="{{ percent }}"
+                              height="7"
+                              rx="3.5"
+                              fill="#ea580c">
+                        </rect>
+
+                    </svg>
+
+
+                    <!-- BALANCE DETAILS -->
+
+                    <div class="ml-details">
+
+                        <div>
+
+                            Allocated
+
+                            <strong>
+                                {{ '%.2f'|format(b.allocated_days) }}
+                            </strong>
+
+                        </div>
+
+                        <div>
+
+                            Carried forward
+
+                            <strong>
+                                {{ '%.2f'|format(b.carried_forward_days) }}
+                            </strong>
+
+                        </div>
+
+                        <div>
+
+                            Used
+
+                            <strong>
+                                {{ '%.2f'|format(b.used_days) }}
+                            </strong>
+
+                        </div>
+
+                        <div>
+
+                            Pending
+
+                            <strong>
+                                {{ '%.2f'|format(b.pending_days) }}
+                            </strong>
+
+                        </div>
+
+                    </div>
+
+                </article>
+
+            {% else %}
+
+                <div class="ml-card ml-empty">
+
+                    No leave balance records for
+                    {{ leave_year }}.
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    </section>
+
+
+    <!-- EMPLOYEE LEAVE REQUEST HISTORY -->
+
+    {% if not account_based|default(false) %}
+
+        <section class="ml-card"
+                 aria-labelledby="mlHistoryHeading">
+
+            <h2 id="mlHistoryHeading">
+                Recent Leave Requests
+            </h2>
+
+            <div class="ml-table-wrap">
+
+                <table>
+
+                   <thead>
+    <tr>
+        <th>Leave Type</th>
+        <th>From</th>
+        <th>To</th>
+        <th>Days</th>
+        <th>Status</th>
+        <th>Manager Remarks</th>
+<th>Actions</th>
+    </tr>
+</thead>
+
+<tbody>
+
+    {% for r in recent_requests %}
+
+    <tr>
+
+       <td>
+    <strong>{{ r[0] }}</strong>
+
+    {% if r[8] %}
+
+        <div class="ml-session ml-half-day">
+
+            {% if r[9] == 'first_half' %}
+                First Half (FN)
+            {% elif r[9] == 'second_half' %}
+                Second Half (AN)
+            {% endif %}
+
+        </div>
+
+    {% else %}
+
+        <div class="ml-session">
+            Full Day
+        </div>
+
+    {% endif %}
+</td>
+
+        <td>{{ r[1].strftime('%d %b %Y') }}</td>
+
+        <td>{{ r[2].strftime('%d %b %Y') }}</td>
+
+        <td>{{ r[3] }}</td>
+
+        <td>
+            <span class="ml-status ml-{{ r[4]|lower }}">
+                {{ r[4]|title }}
+            </span>
+        </td>
+
+        <!-- MANAGER REMARKS -->
+
+        <td class="ml-remarks-cell">
+
+            {% if r[4] == 'pending' %}
+
+                <span class="ml-remarks-muted">
+                    Awaiting review
+                </span>
+
+            {% elif r[5] %}
+
+                <div class="ml-remarks-content">
+
+                    <p>{{ r[5] }}</p>
+
+                    {% if r[6] %}
+
+                        <small>
+                            Reviewed on
+                            {{ r[6].strftime('%d %b %Y') }}
+                        </small>
+
+                    {% endif %}
+
+                </div>
+
+            {% else %}
+
+                <span class="ml-remarks-muted">
+                    No remarks
+                </span>
+
+            {% endif %}
+
+        </td>
+        <!-- LEAVE REQUEST ACTIONS -->
+
+<td class="ml-action-cell">
+
+    {% if r[4] == 'pending' %}
+
+        <button type="button"
+                class="ml-cancel-request-btn"
+                onclick="openCancelLeaveModal({{ r[7] }})">
+
+            <i class="fa-solid fa-xmark"></i>
+            Cancel Request
+
+        </button>
+
+    {% else %}
+
+        <span class="ml-remarks-muted">
+            —
+        </span>
+
+    {% endif %}
+
+</td>
+
+    </tr>
+
+    {% else %}
+
+    <tr>
+        <td colspan="7" class="ml-empty">
+            No leave requests found.
+        </td>
+    </tr>
+
+    {% endfor %}
+
+</tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+    {% endif %}
+
+{% if not account_based|default(false) %}
+
+<dialog id="applyLeaveModal">
+
+    <div class="ml-line">
+        <h2>Apply for Leave</h2>
+
+        <button type="button"
+                class="ml-cancel-btn"
+                onclick="document.getElementById('applyLeaveModal').close()">
+
+            <i class="fa-solid fa-xmark"></i>
+
+        </button>
+    </div>
+
+    <p class="ml-muted">
+        Submit a leave request to your reporting manager.
+    </p>
+
+    <form method="POST"
+      enctype="multipart/form-data"
+      action="{{ url_for('apply_leave_request') }}">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <!-- LEAVE TYPE -->
+
+        <div class="ml-form-group">
+
+            <label for="leave_type_id">
+                Leave Type *
+            </label>
+
+            <select name="leave_type_id"
+                    id="leave_type_id"
+                    required>
+
+                <option value="">
+                    Select Leave Type
+                </option>
+
+                {% for b in balances %}
+
+                    {% if b.is_active %}
+
+                       <option value="{{ b.leave_type_id }}"
+                         data-allow-half-day="{{ 'true' if b.allow_half_day else 'false' }}"
+
+    data-requires-document="{{ 'true' if b.requires_document else 'false' }}"
+
+    {% if b.available_days <= 0 %}
+        disabled
+    {% endif %}>
+
+                            {{ b.leave_name }} -
+                            {{ '%.2f'|format(b.available_days) }}
+                            days available
+
+                        </option>
+
+                    {% endif %}
+
+                {% endfor %}
+                {% for u in unpaid_leave_types|default([]) %}
+
+    <option value="{{ u.leave_type_id }}"
+
+        data-allow-half-day="{{ 'true' if u.allow_half_day else 'false' }}"
+
+        data-requires-document="{{ 'true' if u.requires_document else 'false' }}"
+
+        data-is-paid="false">
+
+        {{ u.leave_name }} (Unpaid)
+
+    </option>
+
+{% endfor %}
+
+
+<div id="unpaidLeaveWarning"
+     class="ml-unpaid-warning"
+     style="display: none;">
+
+    <strong>Loss of Pay Notice</strong>
+
+    <p>
+        This is unpaid leave. Your paid leave balance
+        will not be deducted. Approved unpaid leave
+        may affect your salary according to the
+        company's payroll policy.
+    </p>
+
+</div>
+            </select>
+
+        </div>
+
+        <!-- LEAVE DURATION -->
+
+<div class="ml-form-group">
+
+    <label for="leave_duration">
+        Leave Duration *
+    </label>
+
+    <select name="leave_duration"
+            id="leave_duration"
+            required>
+
+        <option value="full_day">
+            Full Day
+        </option>
+
+        <option value="half_day"
+                id="halfDayOption"
+                disabled>
+            Half Day
+        </option>
+
+    </select>
+
+    <small id="halfDayPolicyMessage"
+           class="ml-muted">
+        Select a leave type to view available durations.
+    </small>
+
+</div>
+
+<!-- HALF DAY SESSION -->
+
+<div id="halfDaySessionGroup"
+     class="ml-form-group"
+     style="display: none;">
+
+    <label for="half_day_session">
+        Select Session *
+    </label>
+
+    <select name="half_day_session"
+            id="half_day_session"
+            disabled>
+
+        <option value="">
+            Select Session
+        </option>
+
+        <option value="first_half">
+            First Half (FN)
+        </option>
+
+        <option value="second_half">
+            Second Half (AN)
+        </option>
+
+    </select>
+
+</div>
+
+        <!-- LEAVE DATES -->
+
+        <div class="ml-form-grid">
+
+            <div class="ml-form-group">
+
+                <label for="start_date">
+                    From Date *
+                </label>
+
+                <input type="date"
+                       name="start_date"
+                       id="start_date"
+                       required>
+
+            </div>
+
+            <div class="ml-form-group">
+
+                <label for="end_date">
+                    To Date *
+                </label>
+
+                <input type="date"
+                       name="end_date"
+                       id="end_date"
+                       required>
+
+            </div>
+
+        </div>
+
+        <!-- REASON -->
+
+        <div class="ml-form-group">
+
+            <label for="leave_reason">
+                Reason *
+            </label>
+
+            <textarea name="reason"
+                      id="leave_reason"
+                      rows="4"
+                      placeholder="Enter your reason for leave"
+                      required></textarea>
+
+        </div>
+        <!-- SUPPORTING DOCUMENT -->
+
+<div class="ml-form-group"
+     id="leaveDocumentGroup"
+     hidden
+     style="display: none;">
+
+    <label for="supporting_document">
+
+        Supporting Document
+        <span style="color: #dc2626;">*</span>
+
+    </label>
+
+    <div class="ml-upload-area">
+
+        <i class="fa-solid fa-file-arrow-up"></i>
+
+        <input type="file"
+               name="supporting_document"
+               id="supporting_document"
+               accept=".pdf,.jpg,.jpeg,.png"
+               disabled>
+
+        <small>
+            Accepted formats: PDF, JPG and PNG.
+            Maximum file size: 5 MB.
+        </small>
+
+    </div>
+
+    <p class="ml-document-info">
+
+        A supporting document is required
+        by this leave policy.
+
+    </p>
+
+</div>
+
+        <!-- ACTION BUTTONS -->
+
+        <div class="ml-modal-actions">
+
+            <button type="button"
+                    class="ml-cancel-btn"
+                    onclick="document.getElementById('applyLeaveModal').close()">
+
+                Cancel
+
+            </button>
+
+            <button type="submit"
+                    class="ml-apply-btn">
+
+                Submit Request
+
+            </button>
+
+        </div>
+
+    </form>
+
+</dialog>
+<script>
+(function () {
+
+    const modal = document.getElementById(
+        "applyLeaveModal"
+    );
+
+    if (!modal) return;
+
+    const leaveType = modal.querySelector(
+        "#leave_type_id"
+    );
+
+    const duration = modal.querySelector(
+        "#leave_duration"
+    );
+
+    const halfDayOption = modal.querySelector(
+        "#halfDayOption"
+    );
+
+    const sessionGroup = modal.querySelector(
+        "#halfDaySessionGroup"
+    );
+
+    const session = modal.querySelector(
+        "#half_day_session"
+    );
+
+    const startDate = modal.querySelector(
+        "#start_date"
+    );
+
+    const endDate = modal.querySelector(
+        "#end_date"
+    );
+
+    const policyMessage = modal.querySelector(
+        "#halfDayPolicyMessage"
+    );
+
+    function updateHalfDayPolicy() {
+
+        const selected =
+            leaveType.options[leaveType.selectedIndex];
+
+        const allowed =
+            selected?.dataset.allowHalfDay === "true";
+
+        halfDayOption.disabled = !allowed;
+
+        if (!allowed) {
+
+            duration.value = "full_day";
+
+        }
+
+        if (!leaveType.value) {
+
+            policyMessage.textContent =
+                "Select a leave type to view available durations.";
+
+        } else {
+
+            policyMessage.textContent = allowed
+                ? "Full-day and half-day leave are available."
+                : "Only full-day leave is allowed for this leave type.";
+
+        }
+
+        updateLeaveDuration();
+
+    }
+
+    function updateLeaveDuration() {
+
+        const isHalfDay =
+            duration.value === "half_day";
+
+        sessionGroup.style.display =
+            isHalfDay ? "flex" : "none";
+
+        session.required = isHalfDay;
+        session.disabled = !isHalfDay;
+
+        if (isHalfDay) {
+
+            endDate.value = startDate.value;
+            endDate.readOnly = true;
+
+        } else {
+
+            endDate.readOnly = false;
+            session.value = "";
+
+        }
+
+    }
+
+    leaveType.addEventListener(
+        "change",
+        updateHalfDayPolicy
+    );
+
+    duration.addEventListener(
+        "change",
+        updateLeaveDuration
+    );
+
+    startDate.addEventListener(
+        "change",
+        function () {
+
+            if (duration.value === "half_day") {
+
+                endDate.value = startDate.value;
+
+            }
+
+        }
+    );
+
+    updateHalfDayPolicy();
+
+})();
+</script>
+<!-- CANCEL LEAVE CONFIRMATION MODAL -->
+
+<dialog id="cancelLeaveModal">
+
+    <div class="ml-cancel-icon">
+        <i class="fa-solid fa-calendar-xmark"></i>
+    </div>
+
+    <h2>Cancel Leave Request?</h2>
+
+    <p class="ml-muted">
+
+        Are you sure you want to cancel this leave
+        request? Any reserved leave balance will
+        be restored to your available balance.
+
+    </p>
+
+        <form method="POST"
+            id="cancelLeaveForm"
+            action="{{ url_for('cancel_leave_request', request_id=0) }}">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <div class="ml-cancel-modal-actions">
+
+            <button type="button"
+                    class="ml-keep-request-btn"
+                    onclick="document.getElementById(
+                        'cancelLeaveModal'
+                    ).close()">
+
+                Keep Request
+
+            </button>
+
+            <button type="submit"
+                    class="ml-confirm-cancel-btn">
+
+                Confirm Cancellation
+
+            </button>
+
+        </div>
+
+    </form>
+
+</dialog>
+<script>
+(function () {
+
+    const leaveType = document.getElementById(
+        "leave_type_id"
+    );
+
+    const warning = document.getElementById(
+        "unpaidLeaveWarning"
+    );
+
+    if (!leaveType || !warning) return;
+
+    function updateUnpaidWarning() {
+
+        const selected =
+            leaveType.options[leaveType.selectedIndex];
+
+        const isUnpaid =
+            selected?.dataset.isPaid === "false";
+
+        warning.style.display =
+            isUnpaid ? "block" : "none";
+
+    }
+
+    leaveType.addEventListener(
+        "change",
+        updateUnpaidWarning
+    );
+
+    updateUnpaidWarning();
+
+})();
+</script>
+
+{% endif %}
+
+</div>
+<script>
+
+function openCancelLeaveModal(requestId) {
+
+    const form = document.getElementById(
+        "cancelLeaveForm"
+    );
+
+    const urlTemplate = form.action;
+
+    form.action = urlTemplate.replace(
+        "/0/cancel",
+        "/" + requestId + "/cancel"
+    );
+
+    document.getElementById(
+        "cancelLeaveModal"
+    ).showModal();
+
+}
+
+</script>
+<script>
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const leaveType = document.getElementById(
+        "leave_type_id"
+    );
+
+    const documentGroup = document.getElementById(
+        "leaveDocumentGroup"
+    );
+
+    const documentInput = document.getElementById(
+        "supporting_document"
+    );
+
+    if (!leaveType || !documentGroup || !documentInput) {
+        return;
+    }
+
+    function updateDocumentRequirement() {
+
+        const selectedOption =
+            leaveType.options[leaveType.selectedIndex];
+
+        const requiresDocument =
+            selectedOption?.dataset.requiresDocument
+            === "true";
+
+        documentGroup.hidden = !requiresDocument;
+
+        documentGroup.style.display =
+            requiresDocument ? "flex" : "none";
+
+        documentInput.required = requiresDocument;
+
+        documentInput.disabled = !requiresDocument;
+
+        if (!requiresDocument) {
+            documentInput.value = "";
+        }
+
+    }
+
+    leaveType.addEventListener(
+        "change",
+        updateDocumentRequirement
+    );
+
+    documentInput.addEventListener("change", function () {
+
+        const file = this.files[0];
+
+        if (file && file.size > 5 * 1024 * 1024) {
+
+            alert("Document size must not exceed 5 MB.");
+
+            this.value = "";
+
+        }
+
+    });
+
+    updateDocumentRequirement();
+
+});
+
+</script>
+{% endblock %}

@@ -1,0 +1,765 @@
+{% extends "base.html" %}
+
+{% block title %}
+My Timesheet | EmpManage
+{% endblock %}
+
+{% block content %}
+
+{% macro duration(minutes) %}
+    {{ minutes // 60 }}h {{ minutes % 60 }}m
+{% endmacro %}
+
+<div class="emp-timesheet">
+
+    <div class="ts-header">
+
+        <div>
+
+            <h1>My Timesheet</h1>
+
+            <p>Record and manage your working hours.</p>
+
+        </div>
+
+        <span class="ts-status ts-{{ status }}">
+
+            {{ status | title }}
+
+        </span>
+
+    </div>
+{% if status == 'rejected' %}
+
+    <div class="ts-errors">
+
+        <strong>Timesheet Rejected</strong>
+
+        <p>
+            {{ review_remarks or 'Review and correct your entries.' }}
+        </p>
+
+        <p>
+            You can edit your work entries and resubmit
+            the timesheet for approval.
+        </p>
+
+    </div>
+
+{% endif %}
+
+    <!-- WEEK NAVIGATION -->
+
+    <div class="ts-week-navigation">
+
+        <a href="{{ url_for(
+            'my_timesheet',
+            week=previous_week.isoformat()
+        ) }}" aria-label="Previous week">
+
+            <i class="fa-solid fa-chevron-left"></i>
+
+        </a>
+
+        <div>
+
+            <strong>
+
+                {{ week_start.strftime('%d %b %Y') }}
+
+                -
+
+                {{ week_end.strftime('%d %b %Y') }}
+
+            </strong>
+
+            <small>Weekly Timesheet</small>
+
+        </div>
+
+        {% if next_week <= current_week %}
+
+            <a href="{{ url_for(
+                'my_timesheet',
+                week=next_week.isoformat()
+            ) }}" aria-label="Next week">
+
+                <i class="fa-solid fa-chevron-right"></i>
+
+            </a>
+
+        {% else %}
+
+            <span class="ts-disabled-arrow">
+
+                <i class="fa-solid fa-chevron-right"></i>
+
+            </span>
+
+        {% endif %}
+
+    </div>
+
+
+    <!-- STATISTICS -->
+
+    <div class="ts-stat-grid">
+
+        <div class="ts-stat-card">
+
+            <i class="fa-solid fa-clock"></i>
+
+            <span>Logged Hours</span>
+
+            <h2>{{ duration(weekly_minutes) }}</h2>
+
+        </div>
+
+       
+
+       
+
+    </div>
+
+
+    <section class="daily-ts-section">
+
+    <h2>Daily Timesheet</h2>
+
+    <p>Select a day to view work entries and submit for approval.</p>
+
+    <div class="daily-ts-grid">
+
+        {% for day in daily_summary %}
+
+        <button type="button"
+                class="daily-ts-day"
+                onclick="showDailyTimesheet({{ loop.index0 }}, this)">
+
+            <span>{{ day.day }}</span>
+
+            <strong>
+                {{ day.date.strftime('%d %b') }}
+            </strong>
+
+            <span>
+                {{ day.minutes // 60 }}h
+                {{ day.minutes % 60 }}m
+            </span>
+
+            <span class="daily-status daily-{{ day.status }}">
+
+                {% if day.entries %}
+                    {{ day.status | title }}
+                {% else %}
+                    No entries
+                {% endif %}
+
+            </span>
+
+        </button>
+
+        {% endfor %}
+
+    </div>
+
+
+    {% for day in daily_summary %}
+
+    <div class="daily-ts-details"
+         id="daily-ts-{{ loop.index0 }}"
+         hidden>
+
+        <h3>
+            {{ day.date.strftime('%A, %d %B %Y') }}
+        </h3>
+
+        <div class="daily-ts-table">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Activity</th>
+                        <th>Project</th>
+                        <th>Task Description</th>
+                        <th>Duration</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for entry in day.entries %}
+
+                    <tr>
+                        <td>{{ entry[2] | title }}</td>
+                        <td>{{ entry[3] }}</td>
+                        <td>{{ entry[4] }}</td>
+                        <td>
+                            {{ entry[5] // 60 }}h
+                            {{ entry[5] % 60 }}m
+                        </td>
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+                        <td colspan="4">
+                            No work entries for this date.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <p class="daily-ts-total">
+
+            <strong>Total Logged Hours:</strong>
+
+            {{ day.minutes // 60 }}h
+            {{ day.minutes % 60 }}m
+
+        </p>
+
+        {% if day.remarks %}
+
+            <div class="daily-ts-remarks">
+                <strong>Reviewer Remarks:</strong>
+                {{ day.remarks }}
+            </div>
+
+        {% endif %}
+
+
+        {% if day.can_submit %}
+
+        <form method="POST"
+              action="{{ url_for('my_timesheet',
+              week=week_start.isoformat()) }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <input type="hidden"
+                   name="action"
+                   value="submit_daily">
+
+            <input type="hidden"
+                   name="work_date"
+                   value="{{ day.date.isoformat() }}">
+
+            <button type="submit"
+                    class="daily-submit-btn"
+                    onclick="return confirm(
+                        'Submit this day for approval?'
+                    )">
+
+                {% if day.status == 'rejected' %}
+                    Resubmit Daily Timesheet
+                {% else %}
+                    Submit Daily Timesheet
+                {% endif %}
+
+            </button>
+
+        </form>
+
+        {% elif day.status == 'submitted' %}
+
+            <p class="daily-status daily-submitted">
+                Awaiting daily approval
+            </p>
+
+        {% elif day.status == 'approved' %}
+
+            <p class="daily-status daily-approved">
+                Daily timesheet approved
+            </p>
+
+        {% endif %}
+
+    </div>
+
+    {% endfor %}
+
+</section>
+
+    <!-- VALIDATION ERRORS -->
+
+    {% if errors %}
+
+        <div class="ts-errors" role="alert">
+
+            {% for error in errors %}
+
+                <p>{{ error }}</p>
+
+            {% endfor %}
+
+        </div>
+
+    {% endif %}
+
+
+    <!-- ADD WORK ENTRY -->
+
+    {% if status in ['draft', 'rejected'] %}
+
+        <div class="ts-card">
+
+            <h3>
+
+                <i class="fa-solid fa-circle-plus"></i>
+
+                Add Work Entry
+
+            </h3>
+
+            <form method="POST"
+                  id="timesheetEntryForm"
+                  class="ts-entry-form">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+                       <input type="hidden"
+       name="entry_id"
+       id="timesheetEditId"
+       value="{{ form_data.get('entry_id', '') }}">
+
+
+                <div class="ts-form-grid">
+
+                    <div class="ts-field">
+
+                        <label for="workDate">
+
+                            Work Date
+
+                        </label>
+
+                        <input type="date"
+                               id="workDate"
+                               name="work_date"
+                               min="{{ week_start.isoformat() }}"
+                               max="{{ max_work_date.isoformat() }}"
+                               value="{{ form_data.get(
+                                   'work_date',
+                                   max_work_date.isoformat()
+                               ) }}"
+                               required>
+
+                    </div>
+
+
+                    <div class="ts-field">
+
+                        <label for="activityType">
+
+                            Activity Type
+
+                        </label>
+
+                        <select name="activity_type"
+                                id="activityType"
+                                required>
+
+                            {% for value, label in [
+                                ('project', 'Project Work'),
+                                ('meeting', 'Meeting'),
+                                ('training', 'Training'),
+                                ('internal', 'Internal Activity'),
+                                ('other', 'Other')
+                            ] %}
+
+                                <option value="{{ value }}"
+                                    {% if form_data.get(
+                                        'activity_type',
+                                        'project'
+                                    ) == value %}
+                                    selected
+                                    {% endif %}>
+
+                                    {{ label }}
+
+                                </option>
+
+                            {% endfor %}
+
+                        </select>
+
+                    </div>
+
+
+                    <div class="ts-field ts-full-width"
+                         id="timesheetProjectField">
+
+                        <label for="timesheetProject">
+
+                            Assigned Project
+
+                        </label>
+
+                        <select name="project_id"
+                                id="timesheetProject">
+
+                            <option value="">
+
+                                Select Project
+
+                            </option>
+
+                            {% for project in assigned_projects %}
+
+                                <option value="{{ project[0] }}"
+                                    {% if form_data.get(
+                                        'project_id'
+                                    ) == project[0]|string %}
+                                    selected
+                                    {% endif %}>
+
+                                    {{ project[1] }}
+
+                                </option>
+
+                            {% endfor %}
+
+                        </select>
+
+                        {% if not assigned_projects %}
+
+                            <small>
+                                No assigned projects for this week.
+                            </small>
+
+                        {% endif %}
+
+                    </div>
+
+
+                    <div class="ts-field">
+
+                        <label for="workHours">
+
+                            Hours
+
+                        </label>
+
+                        <input type="number"
+                               id="workHours"
+                               name="hours"
+                               min="0"
+                               max="24"
+                               value="{{ form_data.get('hours', 0) }}"
+                               required>
+
+                    </div>
+
+
+                    <div class="ts-field">
+
+                        <label for="workMinutes">
+
+                            Minutes
+
+                        </label>
+
+                        <input type="number"
+                               id="workMinutes"
+                               name="minutes"
+                               min="0"
+                               max="59"
+                               value="{{ form_data.get('minutes', 0) }}"
+                               required>
+
+                    </div>
+
+
+                    <div class="ts-field ts-full-width">
+
+                        <label for="taskDescription">
+
+                            Task Description
+
+                        </label>
+
+                        <textarea name="task_description"
+                                  id="taskDescription"
+                                  maxlength="1000"
+                                  rows="3"
+                                  placeholder="Describe the work completed..."
+                                  required>{{ form_data.get('task_description', '') }}</textarea>
+
+                    </div>
+
+                </div>
+
+
+                <div class="ts-form-footer">
+
+                    <span id="timesheetDuration">
+
+                        Duration: 0h 0m
+
+                    </span>
+
+                    <button type="submit"
+                            class="ts-save-button">
+
+                        <i class="fa-solid fa-floppy-disk"></i>
+
+                        Save Entry
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    {% endif %}
+
+
+    <!-- SAVED WORK ENTRIES -->
+
+    <div class="ts-card">
+
+        <h3>Work Entries</h3>
+
+        <div class="ts-table-wrapper">
+
+            <table class="ts-table">
+
+                <thead>
+
+                    <tr>
+
+                        <th>Date</th>
+
+                        <th>Activity</th>
+
+                        <th>Project</th>
+
+                        <th>Task Description</th>
+
+                        <th>Duration</th>
+                        {% if status in ['draft', 'rejected'] %}
+    <th>Actions</th>
+{% endif %}
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for entry in entries %}
+
+                        <tr>
+
+                            <td>
+
+                                {{ entry[1].strftime('%d %b') }}
+
+                            </td>
+
+                            <td>{{ entry[2] | title }}</td>
+
+                            <td>{{ entry[3] }}</td>
+
+                            <td>{{ entry[4] }}</td>
+
+                            <td>{{ duration(entry[5]) }}</td>
+                            {% if status in ['draft', 'rejected'] %}
+
+<td>
+    <div class="ts-entry-actions">
+
+        <!-- EDIT ENTRY -->
+
+        <button type="button"
+                class="ts-edit-btn"
+                data-entry-id="{{ entry[0] }}"
+                data-work-date="{{ entry[1].isoformat() }}"
+                data-activity="{{ entry[2] }}"
+                data-project="{{ entry[6] or '' }}"
+                data-description="{{ entry[4] }}"
+                data-minutes="{{ entry[5] }}"
+                title="Edit entry">
+
+            <i class="fa-solid fa-pen"></i>
+
+        </button>
+
+
+        <!-- DELETE ENTRY -->
+
+        <form method="POST"
+      action="{{ url_for('my_timesheet', week=week_start.isoformat()) }}"
+      class="ts-delete-form">
+
+    <input type="hidden"
+           name="csrf_token"
+           value="{{ csrf_token() }}">
+
+    <input type="hidden"
+           name="action"
+           value="delete">
+
+    <input type="hidden"
+           name="entry_id"
+           value="{{ entry[0] }}">
+
+    <button type="submit"
+            class="ts-delete-btn"
+            title="Delete entry"
+            aria-label="Delete entry">
+
+        <i class="fa-solid fa-trash"></i>
+
+    </button>
+
+</form>
+    </div>
+</td>
+
+{% endif %}
+
+                        </tr>
+
+                    {% else %}
+
+                        <tr>
+
+                            <td colspan="{{ 6 if status in ['draft', 'rejected'] else 5 }}"
+                                class="ts-empty">
+
+                                No work entries for this week.
+
+                            </td>
+
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <div class="ts-total">
+
+            <strong>Total Weekly Hours</strong>
+
+            <strong>
+
+                {{ duration(weekly_minutes) }}
+
+            </strong>
+
+        </div>
+        <!-- TIMESHEET SUBMISSION -->
+
+{% if status in ['draft', 'rejected'] %}
+
+    <div class="ts-submission-section">
+
+        <div class="ts-submission-info">
+            <i class="fa-solid fa-circle-info"></i>
+
+            <div>
+                <strong>Ready to submit?</strong>
+
+                <p>
+                    Review your work entries before submitting.
+                    Submitted timesheets cannot be edited or deleted.
+                </p>
+            </div>
+        </div>
+
+        <form method="POST"
+              action="{{ url_for('my_timesheet',
+                  week=week_start.isoformat()) }}"
+              class="ts-submit-form">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <input type="hidden"
+                   name="action"
+                   value="submit_timesheet">
+
+            <button type="submit"
+                    class="ts-submit-button"
+                    {% if not entries %}disabled{% endif %}>
+
+                <i class="fa-solid fa-paper-plane"></i>
+                Submit Timesheet for Approval
+
+            </button>
+
+        </form>
+
+    </div>
+
+{% elif status == 'submitted' %}
+
+    <div class="ts-submitted-notice">
+        <i class="fa-solid fa-hourglass-half"></i>
+        <strong>Awaiting Approval</strong>
+    </div>
+
+{% elif status == 'approved' %}
+
+    <div class="ts-approved-notice">
+        <i class="fa-solid fa-circle-check"></i>
+        <strong>Timesheet Approved</strong>
+    </div>
+
+{% endif %}
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+
+{% block scripts %}
+
+<script src="{{ url_for(
+    'static',
+    filename='js/timesheet.js'
+) }}" defer></script>
+<script>
+
+function showDailyTimesheet(index, button) {
+
+    document.querySelectorAll(".daily-ts-details")
+        .forEach(panel => {
+            panel.hidden = true;
+        });
+
+    document.querySelectorAll(".daily-ts-day")
+        .forEach(day => {
+            day.classList.remove("selected");
+        });
+
+    document.getElementById(
+        "daily-ts-" + index
+    ).hidden = false;
+
+    button.classList.add("selected");
+}
+
+</script>
+{% endblock %}

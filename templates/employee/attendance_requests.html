@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+
+{% block title %}Attendance Regularization{% endblock %}
+
+{% block content %}
+
+<h1>Attendance Regularization</h1>
+
+<p class="muted">
+    Request corrections for missed or incorrect attendance.
+</p>
+
+<section class="dashboard-card" style="margin-top:20px;">
+
+    <h2>New Request</h2>
+
+    <form method="POST" class="reg-form">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <label>Attendance Date</label>
+        <input type="date"
+               name="attendance_date"
+               required>
+
+        <div class="reg-grid">
+
+            <div>
+                <label>Actual Check-in</label>
+                <input type="time"
+                       name="check_in"
+                       required>
+            </div>
+
+            <div>
+                <label>Actual Check-out</label>
+                <input type="time"
+                       name="check_out"
+                       required>
+            </div>
+
+        </div>
+
+        <label>Reason</label>
+
+        <textarea name="reason"
+                  rows="3"
+                  maxlength="500"
+                  placeholder="Explain why attendance needs correction"
+                  required></textarea>
+
+        <button type="submit" class="reg-submit">
+            Submit Request
+        </button>
+
+    </form>
+
+</section>
+
+<section class="dashboard-card" style="margin-top:20px;">
+
+    <h2>My Requests</h2>
+
+    <div class="table-wrap">
+
+        <table>
+
+            <tr>
+                <th>Date</th>
+                <th>Check-in</th>
+                <th>Check-out</th>
+                <th>Reason</th>
+                <th>Status</th>
+                <th>HR Remarks</th>
+            </tr>
+
+            {% for row in requests %}
+
+            <tr>
+
+                <td>{{ row[1] | pretty_date }}</td>
+
+                <td>{{ row[2].strftime('%H:%M') }}</td>
+
+                <td>{{ row[3].strftime('%H:%M') }}</td>
+
+                <td>{{ row[4] }}</td>
+
+                <td>
+                    <span class="reg-status reg-{{ row[5] }}">
+                        {{ row[5] | title }}
+                    </span>
+                </td>
+
+                <td>{{ row[6] or '—' }}</td>
+
+            </tr>
+
+            {% else %}
+
+            <tr>
+                <td colspan="6">
+                    No regularization requests yet.
+                </td>
+            </tr>
+
+            {% endfor %}
+
+        </table>
+
+    </div>
+
+</section>
+
+<style>
+
+.reg-form {
+    max-width: 650px;
+    margin: 15px 0;
+    padding: 0;
+    box-shadow: none;
+    background: transparent;
+}
+
+.reg-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+}
+
+.reg-form label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.reg-form input,
+.reg-form textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    margin-bottom: 18px;
+}
+
+.reg-submit {
+    background: #ea580c;
+    color: white;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 7px;
+    width: auto;
+    cursor: pointer;
+}
+
+.reg-status {
+    padding: 6px 12px;
+    border-radius: 15px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.reg-pending {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.reg-approved {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.reg-rejected {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+@media (max-width: 600px) {
+    .reg-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+</style>
+
+{% endblock %}

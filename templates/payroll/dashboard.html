@@ -1,0 +1,1828 @@
+{% extends "base.html" %}
+
+{% block title %}
+Payroll Dashboard | EmpManage
+{% endblock %}
+
+{% block content %}
+
+<div class="pay-workspace">
+
+    <!-- PAGE HEADER -->
+
+    <header class="pay-header">
+
+        <div>
+
+            <h1>Payroll Dashboard</h1>
+
+            <p>
+                Generate, review and manage monthly
+                employee payroll.
+            </p>
+
+        </div>
+
+        <a href="{{ url_for('payroll_policy_page') }}"
+           class="pay-secondary">
+
+            <i class="fa-solid fa-gear"></i>
+            Payroll Policy
+
+        </a>
+
+    </header>
+
+
+    <!-- MONTH SELECTION -->
+
+    <section class="pay-card">
+
+        <div class="pay-toolbar">
+
+            <form method="GET"
+                  action="{{ url_for('payroll_dashboard') }}"
+                  class="pay-month-form">
+
+                <div class="pay-field">
+
+                    <label for="payrollMonth">
+                        Payroll Month
+                    </label>
+
+                    <input type="month"
+                           id="payrollMonth"
+                           name="month"
+                           value="{{ selected_month }}"
+                           max="{{ current_month }}"
+                           required>
+
+                </div>
+
+                <button type="submit"
+                        class="pay-secondary">
+
+                    View Payroll
+
+                </button>
+
+            </form>
+
+
+            {% if not payroll_run or
+                (
+                    payroll_run.status in
+                    ['draft', 'under_review', 'rejected']
+                    and not payroll_run.is_locked
+                )
+            %}
+
+            <form method="POST"
+                  action="{{ url_for('generate_monthly_payroll') }}"
+                  class="pay-generate-form"
+                  onsubmit="return confirmPayrollGeneration()">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <input type="hidden"
+                       name="payroll_month"
+                       value="{{ selected_month }}">
+
+                <button type="submit"
+                        class="pay-primary">
+
+                    <i class="fa-solid fa-calculator"></i>
+
+                    {{ 'Regenerate Payroll'
+                       if payroll_run
+                       else 'Generate Payroll' }}
+
+                </button>
+
+            </form>
+
+            {% endif %}
+
+        </div>
+
+    </section>
+
+
+    {% if payroll_run %}
+
+
+    <!-- PAYROLL STATUS -->
+
+    <section class="pay-card pay-run-info">
+
+        <div>
+
+            <small>Payroll Period</small>
+
+            <h2>
+                {{ payroll_run.period_start }}
+                to
+                {{ payroll_run.period_end }}
+            </h2>
+
+            <p>
+                Generated at:
+                {{ payroll_run.generated_at[:19] | replace('T', ' ')
+                   if payroll_run.generated_at else '—' }}
+            </p>
+
+        </div>
+
+        <div>
+
+            <span class="pay-status
+                         pay-{{ payroll_run.status }}">
+
+                {{ payroll_run.status
+                   | replace('_', ' ')
+                   | title }}
+
+            </span>
+
+            {% if payroll_run.is_locked %}
+
+            <p class="pay-muted">
+
+                <i class="fa-solid fa-lock"></i>
+                Payroll Locked
+
+            </p>
+
+            {% endif %}
+
+        </div>
+
+    </section>
+
+{% if payroll_run.status in
+    ['draft', 'under_review', 'rejected']
+    and not payroll_run.is_locked %}
+
+<section class="pay-card">
+
+    <h2>Payroll Submission</h2>
+
+    <p>
+       {% if g.current_user.role == 'hr' %}
+
+    Verify all employee payroll records before submitting for Admin approval.
+
+{% elif g.current_user.role == 'admin' %}
+
+    Review payroll records and approve or reject payroll submitted by HR.
+
+{% endif %}
+    </p>
+{% if g.current_user.role == 'hr' %}
+    <form method="POST"
+          action="{{ url_for(
+              'submit_payroll_run',
+              payroll_run_id=payroll_run.payroll_run_id
+          ) }}"
+          onsubmit="return confirm('Submit payroll for approval?')"
+          style="padding:0; margin:0; box-shadow:none;">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <button type="submit" class="pay-primary">
+
+            <i class="fa-solid fa-paper-plane"></i>
+
+            Submit Payroll for Approval
+
+        </button>
+
+    </form>
+{% endif %}
+</section>
+
+{% endif %}
+{% if payroll_run.status == 'submitted' and is_admin %}
+
+<section class="pay-card">
+
+    <h2>Admin Payroll Review</h2>
+
+    <p>
+        Review the employee salary records before
+        approving monthly payroll.
+    </p>
+
+    <form method="POST"
+          action="{{ url_for(
+              'review_payroll_run',
+              payroll_run_id=payroll_run.payroll_run_id
+          ) }}"
+          style="padding:0; margin:0; box-shadow:none;">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <textarea name="remarks"
+                  rows="3"
+                  maxlength="1000"
+                  placeholder="Review remarks or rejection reason"
+                  style="width:100%; margin-bottom:15px;"></textarea>
+
+        <button type="submit"
+                name="action"
+                value="approve"
+                class="pay-approve"
+                onclick="return confirm(
+                    'Approve and lock this payroll?'
+                )">
+
+            Approve Payroll
+
+        </button>
+
+        <button type="submit"
+                name="action"
+                value="reject"
+                class="pay-reject"
+                onclick="return confirm(
+                    'Reject this payroll?'
+                )">
+
+            Reject Payroll
+
+        </button>
+
+    </form>
+
+</section>
+
+{% elif payroll_run.status == 'submitted' %}
+
+<section class="pay-card">
+
+    <h2>Awaiting Admin Approval</h2>
+
+    <p>
+        Payroll has been submitted and is awaiting review.
+    </p>
+
+</section>
+
+{% endif %}
+
+
+{% if payroll_run.status == 'rejected' %}
+
+<section class="pay-card pay-exceptions">
+
+    <h2>Payroll Rejected</h2>
+
+    <p>{{ payroll_run.rejection_reason }}</p>
+
+    <p>
+        Correct the issues, regenerate and verify payroll
+        before resubmitting.
+    </p>
+
+</section>
+
+{% endif %}
+
+
+{% if payroll_run.status == 'approved' %}
+
+<section class="pay-card">
+
+    <h2 class="pay-green">
+
+        <i class="fa-solid fa-circle-check"></i>
+
+        Payroll Approved
+
+    </h2>
+
+    <p>
+        Payroll is locked and ready for payment processing.
+    </p>
+
+</section>
+
+{% endif %}
+{% if payroll_run.status == 'approved' and is_admin %}
+
+<section class="pay-card">
+
+    <h2>Salary Payment</h2>
+
+    <p>
+        Record payment only after all employee salaries
+        have been successfully transferred.
+    </p>
+
+    <h3>
+        Total Amount: {{ stats.net_salary | inr }}
+    </h3>
+
+    <form method="POST"
+          action="{{ url_for(
+              'mark_payroll_paid',
+              payroll_run_id=payroll_run.payroll_run_id
+          ) }}"
+          onsubmit="return confirm(
+              'Confirm that all employee salary payments are completed?'
+          )"
+          style="padding:0; margin:0; box-shadow:none;">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <div class="pay-field">
+
+            <label>Payment Date</label>
+
+            <input type="date"
+                   name="payment_date"
+                   required>
+
+        </div>
+
+        <div class="pay-field" style="margin:15px 0;">
+
+            <label>Payment Reference</label>
+
+            <input type="text"
+                   name="payment_reference"
+                   maxlength="200"
+                   placeholder="Bank transaction or batch reference"
+                   required>
+
+        </div>
+
+        <label style="display:block; margin-bottom:15px;">
+
+            <input type="checkbox" required>
+
+            I confirm that all salary payments
+            have been successfully completed.
+
+        </label>
+
+        <button type="submit" class="pay-approve">
+
+            <i class="fa-solid fa-credit-card"></i>
+
+            Mark as Paid
+
+        </button>
+
+    </form>
+
+</section>
+
+{% endif %}
+
+
+{% if payroll_run.status == 'paid' %}
+
+<section class="pay-card">
+
+    <h2 class="pay-green">
+
+        <i class="fa-solid fa-circle-check"></i>
+
+        Payroll Paid
+
+    </h2>
+
+    <p>
+        Payment Reference:
+        {{ payroll_run.payment_reference }}
+    </p>
+
+    <p>
+        Recorded At:
+        {{ payroll_run.paid_at[:19] | replace('T', ' ') }}
+    </p>
+
+    <p>
+        Total Paid: {{ stats.net_salary | inr }}
+    </p>
+
+</section>
+{% if g.current_user.role == 'admin' %}
+
+{% if g.current_user.role == 'admin' %}
+
+<form method="POST"
+      action="{{ url_for(
+          'publish_payslips',
+          payroll_run_id=payroll_run.payroll_run_id
+      ) }}"
+      onsubmit="return confirm('Publish payslips to employees?')"
+      style="margin-top:20px; padding:0; box-shadow:none;">
+
+    <input type="hidden"
+           name="csrf_token"
+           value="{{ csrf_token() }}">
+
+    <button type="submit" class="pay-approve">
+
+        <i class="fa-solid fa-file-invoice"></i>
+
+        Publish Payslips
+
+    </button>
+
+</form>
+
+{% endif %}
+
+{% endif %}
+{% endif %}
+    <!-- SUMMARY CARDS -->
+
+    <div class="pay-stats">
+
+        {% for stat in [
+
+            ('fa-users',
+             'Generated Employees',
+             stats.total_employees,
+             'normal'),
+
+            ('fa-wallet',
+             'Gross Payroll',
+             stats.gross_salary | inr,
+             'normal'),
+
+            ('fa-circle-plus',
+             'Total Earnings',
+             stats.total_earnings | inr,
+             'green'),
+
+            ('fa-circle-minus',
+             'Total Deductions',
+             stats.total_deductions | inr,
+             'red'),
+
+            ('fa-money-bill-wave',
+             'Net Payroll',
+             stats.net_salary | inr,
+             'green'),
+
+            ('fa-triangle-exclamation',
+             'Requires Review',
+             stats.requires_review,
+             'orange'),
+
+            ('fa-circle-check',
+             'Verified Employees',
+             stats.verified_employees,
+             'green'),
+
+            ('fa-credit-card',
+             'Paid Employees',
+             stats.paid_employees,
+             'normal')
+
+        ] %}
+
+        <div class="pay-stat">
+
+            <i class="fa-solid {{ stat[0] }}
+                      pay-{{ stat[3] }}"></i>
+
+            <span>{{ stat[1] }}</span>
+
+            <strong class="pay-{{ stat[3] }}">
+
+                {{ stat[2] }}
+
+            </strong>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+
+    <!-- PAYROLL EXCEPTIONS -->
+
+    {% if skipped_employees %}
+
+    <section class="pay-card pay-exceptions">
+
+        <h2>
+
+            <i class="fa-solid fa-triangle-exclamation"></i>
+
+            Payroll Exceptions
+            ({{ skipped_employees | length }})
+
+        </h2>
+
+        <p>
+
+            The following employees could not be calculated.
+            Resolve these issues before finalizing payroll.
+
+        </p>
+
+        <div class="pay-table-wrapper">
+
+            <table class="pay-table">
+
+                <thead>
+
+                    <tr>
+                        <th>Employee ID</th>
+                        <th>Employee Name</th>
+                        <th>Reason</th>
+                        <th>Action</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for employee in skipped_employees %}
+
+                    <tr>
+
+                        <td>{{ employee.employee_id }}</td>
+
+                        <td>{{ employee.employee_name }}</td>
+
+                        <td>{{ employee.reason }}</td>
+
+                        <td>
+
+                            <a href="{{ url_for(
+                                'employee_salary_structure',
+                                employee_id=employee.employee_id
+                            ) }}">
+
+                                View Salary
+
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+    {% endif %}
+
+<section class="pay-card">
+
+    <div class="pay-section-header">
+
+        <div>
+
+            <h2>Payroll Reports</h2>
+
+            <p class="pay-muted">
+                Download monthly employee salary reports.
+                Draft payroll reports are provisional.
+            </p>
+
+        </div>
+
+        <div>
+
+            <a href="{{ url_for(
+                'download_payroll_report',
+                payroll_run_id=payroll_run.payroll_run_id,
+                format='xlsx'
+            ) }}" class="pay-excel">
+
+                <i class="fa-solid fa-file-excel"></i>
+
+                Download Excel
+
+            </a>
+
+            <a href="{{ url_for(
+                'download_payroll_report',
+                payroll_run_id=payroll_run.payroll_run_id,
+                format='csv'
+            ) }}" class="pay-secondary">
+
+                <i class="fa-solid fa-download"></i>
+
+                Download CSV
+
+            </a>
+
+        </div>
+
+    </div>
+
+</section>
+    <!-- EMPLOYEE PAYROLL RECORDS -->
+     
+
+    <section class="pay-card">
+
+        <div class="pay-section-header">
+
+            <h2>Employee Payroll Records</h2>
+
+            <input type="search"
+                   id="employeeSearch"
+                   placeholder="Search employee..."
+                   oninput="filterPayrollEmployees()">
+
+        </div>
+
+        <div class="pay-table-wrapper">
+
+            <table class="pay-table" id="payrollTable">
+
+                <thead>
+
+                    <tr>
+                        <th>Employee</th>
+                        <th>Department</th>
+                        <th>Gross Salary</th>
+                        <th>Earnings</th>
+                        <th>Deductions</th>
+                        <th>Net Salary</th>
+                        <th>Verification</th>
+                        <th>Action</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for employee in employees %}
+
+                    <tr class="pay-employee-row"
+                        data-name="{{ employee.employee_name | lower }}"
+                        data-id="{{ employee.employee_id }}">
+
+                        <td>
+
+                            <div class="pay-person">
+
+                                <div class="pay-avatar">
+
+                                    {{ employee.employee_name[0] | upper }}
+
+                                </div>
+
+                                <div>
+
+                                    <strong>
+
+                                        {{ employee.employee_name }}
+
+                                    </strong>
+
+                                    <small>
+
+                                        ID: {{ employee.employee_id }}
+
+                                    </small>
+
+                                </div>
+
+                            </div>
+
+                        </td>
+
+                        <td>
+
+                            {{ employee.department_name }}
+
+                        </td>
+
+                        <td>
+
+                            {{ employee.gross_salary | inr }}
+
+                        </td>
+
+                        <td>
+
+                            {{ employee.total_earnings | inr }}
+
+                        </td>
+
+                        <td class="pay-red">
+
+                            {{ employee.total_deductions | inr }}
+
+                        </td>
+
+                        <td class="pay-green">
+
+                            <strong>
+
+                                {{ employee.net_salary | inr }}
+
+                            </strong>
+
+                        </td>
+
+                        <td>
+
+                            {% if employee.requires_review %}
+
+                                <span class="pay-status pay-draft">
+
+                                    Requires Review
+
+                                </span>
+
+                            {% elif employee.verified_at %}
+
+                                <span class="pay-status pay-approved">
+
+                                    Verified
+
+                                </span>
+
+                            {% else %}
+
+                                <span class="pay-status pay-pending">
+
+                                    Pending Verification
+
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+
+                            <button type="button"
+                                    class="pay-link"
+                                    onclick="togglePayrollDetails(
+                                        {{ employee.payroll_record_id }}
+                                    )">
+
+                                View Details
+
+                            </button>
+                            <a href="{{ url_for(
+    'payroll_adjustments_page',
+    payroll_record_id=employee.payroll_record_id
+) }}" class="pay-link">
+
+    Manage Adjustments
+
+</a>
+{% if payroll_run.status in
+    ['draft', 'under_review', 'rejected']
+    and not payroll_run.is_locked
+    and not employee.verified_at %}
+
+<form method="POST"
+      action="{{ url_for(
+          'verify_employee_payroll',
+          payroll_record_id=employee.payroll_record_id
+      ) }}"
+      onsubmit="return confirm('Verify this employee payroll?')"
+      style="margin:8px 0; padding:0; background:none; box-shadow:none;">
+
+    <input type="hidden"
+           name="csrf_token"
+           value="{{ csrf_token() }}">
+    <textarea
+    name="remarks"
+    placeholder="Enter verification remarks (required for review warnings)"
+    maxlength="1000"
+    rows="2"
+    style="width:100%;
+           padding:10px;
+           border:1px solid #cbd5e1;
+           border-radius:6px;
+           margin-bottom:10px;">
+</textarea>
+    <button type="submit"
+            class="pay-verify">
+
+        <i class="fa-solid fa-check-circle"></i>
+        Verify Payroll
+
+    </button>
+
+</form>
+
+{% endif %}
+
+                        </td>
+
+                    </tr>
+
+
+                    <!-- EXPANDABLE EMPLOYEE DETAILS -->
+
+                    <tr class="pay-detail-row"
+                        id="payroll-detail-{{ employee.payroll_record_id }}"
+                        hidden>
+
+                        <td colspan="8">
+
+                            <div class="pay-details">
+
+                                <h3>
+
+                                    {{ employee.employee_name }}
+                                    — Payroll Breakdown
+
+                                </h3>
+
+
+                                <!-- ATTENDANCE SUMMARY -->
+
+                                <h4>Attendance Summary</h4>
+
+                                <div class="pay-attendance-grid">
+
+                                    {% for item in [
+
+                                        ('Calendar Days',
+                                         employee.calendar_days),
+
+                                        ('Working Days',
+                                         employee.working_days),
+
+                                        ('Eligible Days',
+                                         employee.eligible_days),
+
+                                        ('Present Days',
+                                         employee.present_days),
+
+                                        ('Paid Leave',
+                                         employee.paid_leave_days),
+
+                                        ('Unpaid Leave',
+                                         employee.unpaid_leave_days),
+
+                                        ('Absent Days',
+                                         employee.absent_days),
+                                         ('Late Arrivals',
+ employee.late_arrival_count),
+
+                                        ('Half Days',
+                                         employee.half_days),
+
+                                        ('Missing Attendance',
+                                         employee.missing_attendance_days),
+
+                                        ('Deduction Days',
+                                         employee.total_deduction_days),
+
+                                        ('Payable Days (Provisional)',
+                                         employee.payable_days),
+
+                                        ('Daily Salary Rate',
+                                         '₹%.2f' | format(
+                                             employee.daily_salary_rate
+                                         ))
+
+                                    ] %}
+
+                                    <div class="pay-attendance-item">
+
+                                        <span>{{ item[0] }}</span>
+
+                                        <strong>{{ item[1] }}</strong>
+
+                                    </div>
+
+                                    {% endfor %}
+
+                                </div>
+
+
+                                <!-- SALARY BREAKDOWN -->
+
+                                <div class="pay-breakdown">
+
+                                    <div class="pay-breakdown-card">
+
+                                        <h4 class="pay-green">
+
+                                            Earnings
+
+                                        </h4>
+
+                                        {% for item in [
+
+                                            ('Basic Salary',
+                                             employee.basic_salary),
+
+                                            ('HRA', employee.hra),
+
+                                            ('DA', employee.da),
+
+                                            ('Conveyance',
+                                             employee.conveyance_allowance),
+
+                                            ('Medical',
+                                             employee.medical_allowance),
+
+                                            ('Special Allowance',
+                                             employee.special_allowance),
+
+                                            ('Other Allowances',
+                                             employee.other_allowances),
+
+                                            ('Bonus', employee.bonus),
+
+                                            ('Incentives', employee.incentives),
+
+                                            ('Overtime',
+                                             employee.overtime_amount),
+
+                                            ('Reimbursements',
+                                             employee.reimbursements),
+
+                                            ('Other Earnings',
+                                             employee.other_earnings)
+
+                                        ] %}
+
+                                        <div class="pay-line">
+
+                                            <span>{{ item[0] }}</span>
+
+                                            <strong>
+                                                {{ item[1] | inr }}
+                                            </strong>
+
+                                        </div>
+
+                                        {% endfor %}
+
+                                        <div class="pay-line pay-total">
+
+                                            <strong>Total Earnings</strong>
+
+                                            <strong>
+                                                {{ employee.total_earnings | inr }}
+                                            </strong>
+
+                                        </div>
+
+                                    </div>
+
+
+                                    <div class="pay-breakdown-card">
+
+                                        <h4 class="pay-red">
+
+                                            Deductions
+
+                                        </h4>
+
+                                        {% for item in [
+
+                                            ('Unpaid Leave',
+                                             employee.unpaid_leave_deduction),
+
+                                            ('Absence',
+                                             employee.absence_deduction),
+
+                                            ('Half-Day',
+                                             employee.half_day_deduction),
+
+                                            ('Late Arrival',
+                                             employee.late_arrival_deduction),
+
+                                            ('Joining / Exit Adjustment',
+                                             employee.joining_exit_proration),
+
+                                            ('PF', employee.pf_deduction),
+
+                                            ('ESI', employee.esi_deduction),
+
+                                            ('Professional Tax',
+                                             employee.professional_tax),
+
+                                            ('TDS', employee.tds_deduction),
+
+                                            ('Other Fixed Deductions',
+                                             employee.other_fixed_deductions),
+
+                                            ('Manual Deductions',
+                                             employee.manual_deductions)
+
+                                        ] %}
+
+                                        <div class="pay-line">
+
+                                            <span>{{ item[0] }}</span>
+
+                                            <strong>
+                                                {{ item[1] | inr }}
+                                            </strong>
+
+                                        </div>
+
+                                        {% endfor %}
+
+                                        <div class="pay-line pay-total">
+
+                                            <strong>Total Deductions</strong>
+
+                                            <strong class="pay-red">
+
+                                                {{ employee.total_deductions | inr }}
+
+                                            </strong>
+
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+
+                                <div class="pay-net">
+
+                                    <span>Net Salary</span>
+
+                                    <strong>
+
+                                        {{ employee.net_salary | inr }}
+
+                                    </strong>
+
+                                </div>
+
+{% if employee.calculation_details.get('proposed_late_deductions') %}
+
+<div class="pay-review">
+
+    <h4>Proposed Late Arrival Deductions</h4>
+
+    <ul>
+
+        {% for item in employee.calculation_details.proposed_late_deductions %}
+
+        <li>
+            {{ item.date }} :
+            {{ item.proposed_days }} day deduction
+            — Pending authorized review
+        </li>
+
+        {% endfor %}
+
+    </ul>
+
+</div>
+
+{% endif %}
+                                <!-- REVIEW FLAGS -->
+
+                                {% if employee.review_flags %}
+
+                                <div class="pay-review">
+
+                                    <h4>
+
+                                        <i class="fa-solid fa-triangle-exclamation">
+                                        </i>
+
+                                        Verification Required
+
+                                    </h4>
+
+                                    <ul>
+
+                                        {% for flag in employee.review_flags %}
+
+                                        <li>{{ flag }}</li>
+
+                                        {% endfor %}
+
+                                    </ul>
+
+                                </div>
+
+                                {% endif %}
+
+
+                                <!-- DATE-WISE CALCULATION -->
+
+                                <details class="pay-daily-details">
+
+                                    <summary>
+
+                                        View Date-wise Salary Calculation
+
+                                    </summary>
+
+                                    <div class="pay-table-wrapper">
+
+                                        <table class="pay-table">
+
+                                            <thead>
+
+                                                <tr>
+                                                    <th>Date</th>
+                                                    <th>Status</th>
+                                                    <th>Reason</th>
+                                                    <th>Deduction Days</th>
+                                                    <th>Amount</th>
+                                                </tr>
+
+                                            </thead>
+
+                                            <tbody>
+
+                                                {% for day in
+                                                    employee.calculation_details.get(
+                                                        'daily_details', []
+                                                    )
+                                                %}
+
+                                                <tr>
+
+                                                    <td>{{ day.date }}</td>
+
+                                                    <td>
+
+                                                        {{ day.status
+                                                           | replace('_', ' ')
+                                                           | title }}
+
+                                                    </td>
+
+                                                    <td>
+
+                                                        {{ day.reason or '—' }}
+
+                                                    </td>
+
+                                                    <td>
+
+                                                        {{ day.deduction_days }}
+
+                                                    </td>
+
+                                                    <td>
+
+                                                        {{ day.deduction_amount | inr }}
+
+                                                    </td>
+
+                                                </tr>
+
+                                                {% endfor %}
+
+                                            </tbody>
+
+                                        </table>
+
+                                    </div>
+
+                                </details>
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+
+                        <td colspan="8" class="pay-empty">
+
+                            No employee payroll records generated.
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+
+    {% else %}
+
+
+    <!-- EMPTY STATE -->
+
+    <section class="pay-card pay-empty-state">
+
+        <i class="fa-solid fa-file-invoice-dollar"></i>
+
+        <h2>No Payroll Generated</h2>
+
+        <p>
+
+            No payroll run exists for the selected month.
+            Click Generate Payroll to calculate monthly salaries.
+
+        </p>
+
+    </section>
+
+    {% endif %}
+
+</div>
+
+<script>
+
+function togglePayrollDetails(recordId) {
+
+    const row = document.getElementById(
+        "payroll-detail-" + recordId
+    );
+
+    if (row) {
+
+        row.hidden = !row.hidden;
+
+    }
+
+}
+
+
+function filterPayrollEmployees() {
+
+    const search = document.getElementById(
+        "employeeSearch"
+    ).value.toLowerCase().trim();
+
+    document.querySelectorAll(
+        ".pay-employee-row"
+    ).forEach(row => {
+
+        const matches =
+
+            row.dataset.name.includes(search)
+
+            || row.dataset.id.includes(search);
+
+        row.hidden = !matches;
+
+        const detailRow = row.nextElementSibling;
+
+        if (
+            detailRow
+            && detailRow.classList.contains("pay-detail-row")
+            && !matches
+        ) {
+
+            detailRow.hidden = true;
+
+        }
+
+    });
+
+}
+
+
+function confirmPayrollGeneration() {
+
+    const selectedMonth = {{ selected_month | tojson }};
+
+    const displayedMonth = document.getElementById(
+        "payrollMonth"
+    ).value;
+
+    if (displayedMonth !== selectedMonth) {
+
+        alert(
+            "Click View Payroll first to load the selected month."
+        );
+
+        return false;
+
+    }
+
+    const existingRun = {{ 'true' if payroll_run is not none else 'false' }};
+
+    if (existingRun) {
+
+        return confirm(
+
+            "Regenerate payroll for this month? "
+            + "Salary calculations will be updated and "
+            + "previous verification will be reset."
+
+        );
+
+    }
+
+    return confirm(
+
+        "Generate monthly payroll for eligible employees?"
+
+    );
+
+};
+
+</script>
+
+<style>
+
+.pay-workspace {
+    color: #1e293b;
+}
+
+.pay-workspace [hidden] {
+    display: none !important;
+}
+
+.pay-header,
+.pay-toolbar,
+.pay-run-info,
+.pay-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 18px;
+}
+
+.pay-header {
+    margin-bottom: 25px;
+}
+
+.pay-header h1 {
+    font-size: 28px;
+    margin: 0 0 8px;
+}
+
+.pay-header p,
+.pay-muted {
+    color: #64748b;
+    font-size: 13px;
+}
+
+.pay-card {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 24px;
+}
+
+.pay-card h2 {
+    font-size: 19px;
+    margin: 0 0 15px;
+}
+
+.pay-month-form,
+.pay-generate-form {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+    border: none;
+    max-width: none;
+}
+
+.pay-field label {
+    display: block;
+    font-weight: 600;
+    font-size: 13px;
+    margin-bottom: 8px;
+}
+
+.pay-field input,
+.pay-section-header input {
+    padding: 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    margin: 0;
+    box-sizing: border-box;
+}
+
+.pay-primary,
+.pay-secondary {
+    display: inline-block;
+    padding: 12px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    width: auto;
+    margin: 0;
+}
+
+.pay-primary {
+    background: #ea580c;
+    border: 1px solid #ea580c;
+    color: white;
+}
+
+.pay-primary:hover {
+    background: #c2410c;
+}
+
+.pay-secondary {
+    background: white;
+    border: 1px solid #cbd5e1;
+    color: #475569;
+}
+
+.pay-run-info small {
+    color: #64748b;
+}
+
+.pay-run-info h2 {
+    margin: 9px 0;
+}
+
+.pay-run-info p {
+    font-size: 12px;
+    color: #64748b;
+}
+
+.pay-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.pay-stat {
+    background: white;
+    border: 1px solid #e2e8f0;
+    padding: 20px;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.pay-stat i {
+    font-size: 22px;
+}
+
+.pay-stat span {
+    font-size: 13px;
+    color: #64748b;
+}
+
+.pay-stat strong {
+    font-size: 24px;
+    overflow-wrap: anywhere;
+}
+
+.pay-green {
+    color: #15803d;
+}
+
+.pay-red {
+    color: #dc2626;
+}
+
+.pay-orange {
+    color: #d97706;
+}
+
+.pay-status {
+    display: inline-block;
+    padding: 7px 10px;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.pay-draft,
+.pay-pending,
+.pay-under_review {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.pay-approved,
+.pay-paid {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.pay-submitted {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.pay-rejected {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.pay-exceptions {
+    border-left: 4px solid #d97706;
+}
+
+.pay-exceptions h2 {
+    color: #92400e;
+}
+
+.pay-exceptions p {
+    font-size: 13px;
+    color: #64748b;
+}
+
+.pay-table-wrapper {
+    overflow-x: auto;
+}
+
+.pay-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.pay-table th,
+.pay-table td {
+    text-align: left;
+    font-size: 13px;
+    padding: 14px 12px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.pay-table th {
+    background: #f8fafc;
+    color: #64748b;
+    white-space: nowrap;
+}
+
+.pay-table a {
+    color: #ea580c;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.pay-section-header {
+    margin-bottom: 20px;
+}
+
+.pay-section-header h2 {
+    margin: 0;
+}
+
+.pay-person {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 150px;
+}
+
+.pay-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #ffedd5;
+    color: #c2410c;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.pay-person small {
+    display: block;
+    color: #64748b;
+    margin-top: 5px;
+}
+
+.pay-link {
+    color: #ea580c;
+    background: transparent;
+    border: none;
+    padding: 6px;
+    margin: 0;
+    width: auto;
+    cursor: pointer;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.pay-details {
+    background: #f8fafc;
+    border-radius: 10px;
+    padding: 22px;
+}
+
+.pay-details h3 {
+    font-size: 18px;
+    margin: 0 0 20px;
+}
+
+.pay-details h4 {
+    font-size: 15px;
+    margin: 0 0 16px;
+}
+
+.pay-attendance-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.pay-attendance-item {
+    background: white;
+    border: 1px solid #e2e8f0;
+    padding: 14px;
+    border-radius: 8px;
+}
+
+.pay-attendance-item span {
+    display: block;
+    font-size: 12px;
+    color: #64748b;
+    margin-bottom: 8px;
+}
+
+.pay-attendance-item strong {
+    font-size: 18px;
+}
+
+.pay-breakdown {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.pay-breakdown-card {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 20px;
+}
+
+.pay-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid #f1f5f9;
+    padding: 10px 0;
+}
+
+.pay-total {
+    margin-top: 10px;
+    padding-top: 14px;
+    border-top: 2px solid #e2e8f0;
+}
+
+.pay-net {
+    background: #f0fdf4;
+    color: #166534;
+    border: 1px solid #bbf7d0;
+    padding: 20px;
+    margin: 22px 0;
+    border-radius: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.pay-net strong {
+    font-size: 28px;
+}
+
+.pay-review {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #92400e;
+    padding: 20px;
+    border-radius: 10px;
+    margin: 20px 0;
+}
+
+.pay-review li {
+    margin: 8px 0;
+    line-height: 1.5;
+}
+
+.pay-daily-details {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 15px;
+    margin-top: 20px;
+}
+
+.pay-daily-details summary {
+    cursor: pointer;
+    color: #ea580c;
+    font-weight: 600;
+    padding: 8px 0;
+}
+
+.pay-empty,
+.pay-empty-state {
+    text-align: center !important;
+    color: #64748b;
+    padding: 45px !important;
+}
+
+.pay-empty-state i {
+    font-size: 45px;
+    color: #cbd5e1;
+    margin-bottom: 20px;
+}
+
+@media (max-width: 1000px) {
+
+    .pay-stats,
+    .pay-attendance-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+}
+
+@media (max-width: 650px) {
+
+    .pay-stats,
+    .pay-breakdown,
+    .pay-attendance-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .pay-card {
+        padding: 16px;
+    }
+
+}
+.pay-approve,
+.pay-reject {
+    color: white;
+    border: none;
+    border-radius: 7px;
+    padding: 10px 18px;
+    cursor: pointer;
+    font-size: 13px;
+    width: auto;
+    margin-right: 10px;
+}
+
+.pay-approve {
+    background: #15803d;
+}
+
+.pay-reject {
+    background: #dc2626;
+}
+
+.pay-approve:hover {
+    background: #166534;
+}
+
+.pay-reject:hover {
+    background: #b91c1c;
+}
+.pay-excel {
+    display: inline-block;
+    background: #15803d;
+    color: white;
+    padding: 12px 18px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    margin-right: 8px;
+}
+
+.pay-excel:hover {
+    background: #166534;
+}
+</style>
+
+{% endblock %}

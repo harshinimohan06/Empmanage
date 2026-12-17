@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Delete Employee | EmpManage{% endblock %}
+{% block content %}
+<section class="page-header">
+    <h1>Delete employee</h1>
+    <p>Personal details and project assignments must be removed from the profile first. Deletion asks for the admin password.</p>
+</section>
+<form class="page-card" method="post" action="{{ url_for('delete_employee') }}" id="deleteEmployeeForm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="employee_id">Employee</label>
+    <div class="autocomplete">
+        <input type="text" id="employee_id" name="id" placeholder="Search ID or name" autocomplete="off" required>
+        <div id="employee-suggestions" class="suggestions"></div>
+    </div>
+    <input type="hidden" name="admin_password" id="adminPassword">
+    <button type="button" class="danger-btn" onclick="openPasswordModal()">Delete employee</button>
+</form>
+<div id="passwordModal" class="modal-overlay">
+    <div class="password-modal">
+        <div class="modal-icon"><i class="fa-solid fa-shield-halved"></i></div>
+        <h2>Admin verification</h2>
+        <p>Enter the admin password to confirm deletion.</p>
+        <input type="password" id="popupPassword" placeholder="Admin password">
+        <div class="modal-buttons">
+            <button type="button" class="cancel-btn" onclick="closePasswordModal()">Cancel</button>
+            <button type="button" class="confirm-btn" onclick="confirmEmployeeDelete()">Confirm delete</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const employees = {{ employees | tojson }};
+const employeeInput = document.getElementById("employee_id");
+const suggestions = document.getElementById("employee-suggestions");
+
+function showSuggestions() {
+    const value = employeeInput.value.toLowerCase().trim();
+    suggestions.innerHTML = "";
+    employees.filter(emp =>
+        String(emp[0]).toLowerCase().includes(value) ||
+        String(emp[1]).toLowerCase().includes(value)
+    ).forEach(emp => {
+        const item = document.createElement("div");
+        item.className = "suggestion-item";
+        item.textContent = emp[0] + " — " + emp[1];
+        item.addEventListener("click", function() {
+            employeeInput.value = emp[0];
+            suggestions.innerHTML = "";
+        });
+        suggestions.appendChild(item);
+    });
+}
+employeeInput.addEventListener("focus", showSuggestions);
+employeeInput.addEventListener("input", showSuggestions);
+document.addEventListener("click", function(event) {
+    if (!event.target.closest(".autocomplete")) suggestions.innerHTML = "";
+});
+
+function openPasswordModal() {
+    if (!employeeInput.value.trim()) {
+        alert("Select an employee first.");
+        return;
+    }
+    document.getElementById("passwordModal").style.display = "flex";
+    document.getElementById("popupPassword").focus();
+}
+function closePasswordModal() {
+    document.getElementById("passwordModal").style.display = "none";
+    document.getElementById("popupPassword").value = "";
+}
+function confirmEmployeeDelete() {
+    const password = document.getElementById("popupPassword").value;
+    if (!password) {
+        alert("Enter the admin password.");
+        return;
+    }
+    if (!confirm("Permanently delete this employee?")) return;
+    document.getElementById("adminPassword").value = password;
+    document.getElementById("deleteEmployeeForm").submit();
+}
+</script>
+{% endblock %}

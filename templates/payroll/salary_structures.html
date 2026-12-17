@@ -1,0 +1,581 @@
+{% extends "base.html" %}
+
+{% block title %}
+Salary Structures | EmpManage
+{% endblock %}
+
+{% block content %}
+
+<div class="ss-workspace">
+
+    <header class="ss-header">
+
+        <h1>Salary Structures</h1>
+
+        <p>
+            Manage employee compensation,
+            salary components and revisions.
+        </p>
+
+    </header>
+
+    {% if not is_admin %}
+
+    <div class="ss-notice">
+
+        <i class="fa-solid fa-lock"></i>
+
+        Read-only access.
+        Only Admin can configure salary structures.
+
+    </div>
+
+    {% endif %}
+
+
+    <!-- SUMMARY CARDS -->
+
+    <div class="ss-stats">
+
+        <div class="ss-stat">
+
+            <i class="fa-solid fa-users"></i>
+
+            <span>Employees in Results</span>
+
+            <strong>{{ stats.total }}</strong>
+
+        </div>
+
+        <div class="ss-stat configured">
+
+            <i class="fa-solid fa-circle-check"></i>
+
+            <span>Configured</span>
+
+            <strong>{{ stats.configured }}</strong>
+
+        </div>
+
+        <div class="ss-stat pending">
+
+            <i class="fa-solid fa-clock"></i>
+
+            <span>Not Configured</span>
+
+            <strong>{{ stats.not_configured }}</strong>
+
+        </div>
+
+        <div class="ss-stat salary">
+
+            <i class="fa-solid fa-wallet"></i>
+
+            <span>Configured Monthly Gross</span>
+
+            <strong>{{ stats.gross_salary | inr }}</strong>
+
+        </div>
+
+    </div>
+
+
+    <!-- FILTERS -->
+
+    <section class="ss-card">
+
+        <form method="GET"
+              action="{{ url_for('salary_structures_page') }}"
+              class="ss-filters">
+
+            <div class="ss-field">
+
+                <label>Search Employee</label>
+
+                <input type="text"
+                       name="q"
+                       value="{{ search }}"
+                       placeholder="Employee name or ID">
+
+            </div>
+
+            <div class="ss-field">
+
+                <label>Department</label>
+
+                <select name="department_id">
+
+                    <option value="">
+                        All Departments
+                    </option>
+
+                    {% for department in departments %}
+
+                    <option value="{{ department[0] }}"
+
+                        {% if selected_department == department[0] %}
+                            selected
+                        {% endif %}>
+
+                        {{ department[1] }}
+
+                    </option>
+
+                    {% endfor %}
+
+                </select>
+
+            </div>
+
+            <div class="ss-field">
+
+                <label>Salary Structure Status</label>
+
+                <select name="structure">
+
+                    {% for item in [
+                        ('all', 'All Statuses'),
+                        ('configured', 'Configured'),
+                        ('not_configured', 'Not Configured')
+                    ] %}
+
+                    <option value="{{ item[0] }}"
+
+                        {% if structure_filter == item[0] %}
+                            selected
+                        {% endif %}>
+
+                        {{ item[1] }}
+
+                    </option>
+
+                    {% endfor %}
+
+                </select>
+
+            </div>
+
+            <button type="submit" class="ss-primary">
+
+                <i class="fa-solid fa-filter"></i>
+                Filter
+
+            </button>
+
+            <a href="{{ url_for('salary_structures_page') }}"
+               class="ss-reset">
+
+                Reset
+
+            </a>
+
+        </form>
+
+    </section>
+
+
+    <!-- EMPLOYEE SALARY TABLE -->
+
+    <section class="ss-card">
+
+        <h2>Employee Salary Structures</h2>
+
+        <div class="ss-table-wrapper">
+
+            <table class="ss-table">
+
+                <thead>
+
+                    <tr>
+                        <th>Employee</th>
+                        <th>Department</th>
+                        <th>Existing Salary</th>
+                        <th>Gross Salary</th>
+                        <th>Fixed Deductions</th>
+                        <th>Effective From</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for employee in employees %}
+
+                    <tr>
+
+                        <td>
+
+                            <div class="ss-person">
+
+                                <div class="ss-avatar">
+
+                                    {{ employee[1][0] | upper }}
+
+                                </div>
+
+                                <div>
+
+                                    <strong>{{ employee[1] }}</strong>
+
+                                    <small>
+                                        ID: {{ employee[0] }}
+                                        · {{ employee[3] }}
+                                    </small>
+
+                                </div>
+
+                            </div>
+
+                        </td>
+
+                        <td>{{ employee[2] }}</td>
+
+                        <td>
+
+                            {% if employee[4] is not none %}
+                                {{ employee[4] | inr }}
+                            {% else %}
+                                —
+                            {% endif %}
+
+                        </td>
+
+                        <td class="ss-money">
+
+                            {% if employee[6] is not none %}
+                                {{ employee[6] | inr }}
+                            {% else %}
+                                —
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+
+                            {% if employee[7] is not none %}
+                                {{ employee[7] | inr }}
+                            {% else %}
+                                —
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+
+                            {{ employee[8] | pretty_date }}
+
+                        </td>
+
+                        <td>
+
+                            {% if employee[5] is not none %}
+
+                            <span class="ss-status ss-configured">
+                                Configured
+                            </span>
+
+                            {% else %}
+
+                            <span class="ss-status ss-pending">
+                                Not Configured
+                            </span>
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+
+                            <a class="ss-link"
+
+                               href="{{ url_for(
+                                   'employee_salary_structure',
+                                   employee_id=employee[0]
+                               ) }}">
+
+                                {% if not is_admin %}
+
+                                    View
+
+                                {% elif employee[5] is not none %}
+
+                                    Manage
+
+                                {% else %}
+
+                                    Configure
+
+                                {% endif %}
+
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+
+                        <td colspan="8" class="ss-empty">
+
+                            No employees match your filters.
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+</div>
+
+
+<style>
+
+.ss-workspace {
+    color: #1e293b;
+}
+
+.ss-header {
+    margin-bottom: 24px;
+}
+
+.ss-header h1 {
+    font-size: 28px;
+    margin-bottom: 8px;
+}
+
+.ss-header p {
+    color: #64748b;
+}
+
+.ss-notice {
+    background: #f1f5f9;
+    padding: 15px;
+    border-radius: 8px;
+    margin-bottom: 22px;
+}
+
+.ss-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.ss-stat {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.ss-stat i {
+    font-size: 24px;
+    color: #64748b;
+}
+
+.ss-stat.configured i {
+    color: #16a34a;
+}
+
+.ss-stat.pending i {
+    color: #d97706;
+}
+
+.ss-stat.salary i {
+    color: #ea580c;
+}
+
+.ss-stat span {
+    font-size: 13px;
+    color: #64748b;
+}
+
+.ss-stat strong {
+    font-size: 25px;
+    overflow-wrap: anywhere;
+}
+
+.ss-card {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 22px;
+    margin-bottom: 24px;
+}
+
+.ss-card h2 {
+    font-size: 19px;
+    margin: 0 0 20px;
+}
+
+.ss-filters {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 15px;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+}
+
+.ss-field {
+    flex: 1;
+    min-width: 160px;
+}
+
+.ss-field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.ss-field input,
+.ss-field select {
+    width: 100%;
+    padding: 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    box-sizing: border-box;
+    margin: 0;
+}
+
+.ss-primary {
+    background: #ea580c;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 18px;
+    width: auto;
+    margin: 0;
+    cursor: pointer;
+}
+
+.ss-reset {
+    padding: 12px 18px;
+    border-radius: 8px;
+    background: #f1f5f9;
+    text-decoration: none;
+    color: #475569;
+}
+
+.ss-table-wrapper {
+    overflow-x: auto;
+}
+
+.ss-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.ss-table th,
+.ss-table td {
+    padding: 14px 12px;
+    text-align: left;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 13px;
+}
+
+.ss-table th {
+    background: #f8fafc;
+    color: #64748b;
+    white-space: nowrap;
+}
+
+.ss-person {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 180px;
+}
+
+.ss-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: #ffedd5;
+    color: #c2410c;
+    font-weight: 700;
+}
+
+.ss-person small {
+    display: block;
+    color: #64748b;
+    margin-top: 5px;
+}
+
+.ss-status {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 6px;
+    white-space: nowrap;
+}
+
+.ss-configured {
+    color: #166534;
+    background: #dcfce7;
+}
+
+.ss-pending {
+    color: #92400e;
+    background: #fef3c7;
+}
+
+.ss-money {
+    font-weight: 600;
+}
+
+.ss-link {
+    color: #ea580c;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.ss-empty {
+    text-align: center !important;
+    color: #64748b;
+    padding: 35px !important;
+}
+
+@media (max-width: 1000px) {
+
+    .ss-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+}
+
+@media (max-width: 500px) {
+
+    .ss-stats {
+        grid-template-columns: 1fr;
+    }
+
+}
+
+</style>
+
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Projects | EmpManage{% endblock %}
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1>Projects</h1>
+        <p>{{ projects|length }} projects</p>
+    </div>
+   {% if g.current_user.role in ("admin", "manager") %}
+    <a class="primary-link" href="{{ url_for('projects') }}">
+        Add project
+    </a>
+{% endif %}
+</section>
+{% if projects %}
+<div class="table-wrap">
+    <table>
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Start</th>
+            <th>End</th>
+            <th>People</th>
+        </tr>
+        {% for project in projects %}
+        <tr>
+            <td>{{ project[0] }}</td>
+            <td>{{ project[1] }}</td>
+            <td>{{ project[2] | pretty_date }}</td>
+            <td>{{ project[3] | pretty_date }}</td>
+           <td>
+    <a class="people-count"
+       href="{{ url_for('view_emp_projects', pid=project[0]) }}">
+        {{ project[4] }}
+    </a>
+</td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+{% else %}
+<p class="empty-state">No projects yet.</p>
+{% endif %}
+{% endblock %}

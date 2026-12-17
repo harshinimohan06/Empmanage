@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Add Project | EmpManage{% endblock %}
+{% block content %}
+<section class="page-header">
+    <h1>Add project</h1>
+    <p>Project IDs and names must be unique. The end date cannot be earlier than the start date.</p>
+</section>
+{% include "partials/errors.html" %}
+<form class="page-card" method="post" action="{{ url_for('projects') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="pid">Project ID</label>
+    <input type="number" id="pid" name="pid" min="1" step="1" required
+           value="{{ form_data.get('pid', '') if form_data else '' }}">
+
+    <label for="pname">Project name</label>
+    <div class="autocomplete">
+        <input type="text" id="pname" name="pname" autocomplete="off" required
+               value="{{ form_data.get('pname', '') if form_data else '' }}">
+        <div id="pname-suggestions" class="suggestions"></div>
+    </div>
+    <p id="pname-hint" class="field-hint"></p>
+
+    <label for="start_date">Start date</label>
+    <input type="date" id="start_date" name="start_date" required
+           value="{{ form_data.get('start_date', '') if form_data else '' }}">
+
+    <label for="end_date">End date</label>
+    <input type="date" id="end_date" name="end_date" required
+           value="{{ form_data.get('end_date', '') if form_data else '' }}">
+
+    <button type="submit">Add project</button>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+const projects = {{ project_details | tojson }};
+const pnameInput = document.getElementById("pname");
+const suggestions = document.getElementById("pname-suggestions");
+const hint = document.getElementById("pname-hint");
+
+function showSuggestions() {
+    const value = pnameInput.value.toLowerCase().trim();
+    suggestions.innerHTML = "";
+    hint.textContent = "";
+    if (!value) return;
+    projects.filter(project => String(project[1]).toLowerCase().includes(value))
+        .forEach(project => {
+            const item = document.createElement("div");
+            item.className = "suggestion-item";
+            item.textContent = project[1] + " (ID " + project[0] + ") already exists";
+            item.addEventListener("click", function() {
+                hint.textContent = "A project named " + project[1] + " already exists.";
+                suggestions.innerHTML = "";
+            });
+            suggestions.appendChild(item);
+        });
+}
+
+pnameInput.addEventListener("focus", showSuggestions);
+pnameInput.addEventListener("input", showSuggestions);
+document.addEventListener("click", function(event) {
+    if (!event.target.closest(".autocomplete")) suggestions.innerHTML = "";
+});
+</script>
+{% endblock %}

@@ -1,0 +1,485 @@
+{% extends "base.html" %}
+
+{% block title %}
+My Team | EmpManage
+{% endblock %}
+
+{% block content %}
+
+<section class="page-header">
+
+    <h1>My Team</h1>
+
+    <p>
+        View your team members and their professional details.
+    </p>
+
+</section>
+
+
+<!-- TEAM STATISTICS -->
+
+<div class="team-assignment-stats">
+
+    <div class="manager-role-stat">
+
+        <i class="fa-solid fa-users"></i>
+
+        <p>Team Members</p>
+
+        <h2>{{ team_stats.total }}</h2>
+
+    </div>
+
+
+    <div class="manager-role-stat">
+
+        <i class="fa-solid fa-building"></i>
+
+        <p>Departments</p>
+
+        <h2>{{ team_stats.departments }}</h2>
+
+    </div>
+
+
+    <div class="manager-role-stat manager-stat-green">
+
+        <i class="fa-solid fa-user-check"></i>
+
+        <p>Recorded Present Today</p>
+
+        <h2>
+            {{ team_stats.present if current_date else '—' }}
+        </h2>
+
+    </div>
+
+</div>
+
+
+<!-- SEARCH AND FILTERS -->
+
+<section class="manager-team-filters">
+
+    <div class="manager-team-search">
+
+        <label for="teamMemberSearch">
+            Search Employee
+        </label>
+
+        <input type="search"
+               id="teamMemberSearch"
+               placeholder="Search by name or employee ID...">
+
+    </div>
+
+
+    <div>
+
+        <label for="teamDepartmentFilter">
+            Department
+        </label>
+
+        <select id="teamDepartmentFilter">
+
+            <option value="">
+                All Departments
+            </option>
+
+            {% for department in departments %}
+
+            <option value="{{ department }}">
+
+                {{ department }}
+
+            </option>
+
+            {% endfor %}
+
+        </select>
+
+    </div>
+
+
+    <div>
+
+        <label for="teamDesignationFilter">
+            Designation
+        </label>
+
+        <select id="teamDesignationFilter">
+
+            <option value="">
+                All Designations
+            </option>
+
+            {% for designation in designations %}
+
+            <option value="{{ designation }}">
+
+                {{ designation }}
+
+            </option>
+
+            {% endfor %}
+
+        </select>
+
+    </div>
+
+
+    <button type="button"
+            id="resetTeamFilters"
+            class="team-filter-reset">
+
+        <i class="fa-solid fa-rotate-left"></i>
+
+        Reset
+
+    </button>
+
+</section>
+
+
+<div class="team-results-heading">
+
+    <h2>Team Directory</h2>
+
+    <span id="teamResultsCount">
+
+        {{ team_members | length }} members
+
+    </span>
+
+</div>
+
+
+<!-- TEAM MEMBER CARDS -->
+
+<div class="manager-team-grid"
+     id="managerTeamGrid">
+
+    {% for member in team_members %}
+
+    <article class="manager-member-card"
+
+             data-name="{{ member.name | lower }}"
+
+             data-id="{{ member.id }}"
+
+             data-department="{{ member.department }}"
+
+             data-designation="{{ member.designation }}">
+
+
+        <div class="manager-member-top">
+
+            <div class="manager-member-avatar">
+
+                {{ member.initials }}
+
+            </div>
+
+            <div class="manager-member-identity">
+
+                <h3>{{ member.name }}</h3>
+
+                <p>{{ member.designation }}</p>
+
+                <small>ID: {{ member.id }}</small>
+
+            </div>
+
+        </div>
+
+
+        <div class="manager-member-info">
+
+            <div class="manager-member-row">
+
+                <span>
+
+                    <i class="fa-solid fa-building"></i>
+
+                    Department
+
+                </span>
+
+                <strong>{{ member.department }}</strong>
+
+            </div>
+
+
+            <div class="manager-member-row">
+
+                <span>
+
+                    <i class="fa-solid fa-calendar-check"></i>
+
+                    Attendance
+
+                </span>
+
+                <span class="manager-attendance-status
+                             manager-status-{{ member.attendance }}">
+
+                    {{ member.attendance
+                       | replace('_', ' ')
+                       | title }}
+
+                </span>
+
+            </div>
+
+        </div>
+
+
+        <!-- PROFESSIONAL DETAILS -->
+
+        <details class="manager-member-details">
+
+            <summary>
+
+                <i class="fa-solid fa-id-card"></i>
+
+                View Details
+
+            </summary>
+
+
+            <div class="manager-member-extra">
+
+                <div class="manager-member-row">
+
+                    <span>Employee ID</span>
+
+                    <strong>{{ member.id }}</strong>
+
+                </div>
+
+
+                <div class="manager-member-row">
+
+                    <span>Date of Joining</span>
+
+                    <strong>
+
+                        {{ member.doj | pretty_date }}
+
+                    </strong>
+
+                </div>
+
+
+                <div class="manager-member-row">
+
+                    <span>Reporting Since</span>
+
+                    <strong>
+
+                        {{ member.assigned_at.strftime(
+                            '%d %b %Y'
+                        ) }}
+
+                    </strong>
+
+                </div>
+
+
+                <div class="manager-member-row">
+
+                    <span>Employment Status</span>
+
+                    <strong class="team-active-status">
+
+                        Active
+
+                    </strong>
+
+                </div>
+
+            </div>
+
+        </details>
+
+    </article>
+
+    {% endfor %}
+
+</div>
+
+
+<!-- EMPTY STATE -->
+
+<div id="teamEmptyState"
+     class="manager-team-empty"
+     {% if team_members %}hidden{% endif %}>
+
+    <i class="fa-solid fa-users-slash"></i>
+
+    <h3>
+
+        {% if team_members %}
+
+            No matching team members
+
+        {% else %}
+
+            No team members assigned
+
+        {% endif %}
+
+    </h3>
+
+    <p>
+
+        {% if team_members %}
+
+            Try changing your search or filters.
+
+        {% else %}
+
+            Contact your administrator for team assignments.
+
+        {% endif %}
+
+    </p>
+
+</div>
+
+{% endblock %}
+
+
+{% block scripts %}
+
+<script>
+
+(function () {
+
+    const search = document.getElementById(
+        "teamMemberSearch"
+    );
+
+    const department = document.getElementById(
+        "teamDepartmentFilter"
+    );
+
+    const designation = document.getElementById(
+        "teamDesignationFilter"
+    );
+
+    const cards = document.querySelectorAll(
+        ".manager-member-card"
+    );
+
+    const emptyState = document.getElementById(
+        "teamEmptyState"
+    );
+
+    const resultsCount = document.getElementById(
+        "teamResultsCount"
+    );
+
+
+    function filterTeam() {
+
+        const searchValue =
+            search.value.toLowerCase().trim();
+
+        const selectedDepartment =
+            department.value;
+
+        const selectedDesignation =
+            designation.value;
+
+        let visibleCount = 0;
+
+
+        cards.forEach(function (card) {
+
+            const matchesSearch =
+
+                card.dataset.name.includes(searchValue)
+
+                ||
+
+                card.dataset.id.includes(searchValue);
+
+
+            const matchesDepartment =
+
+                !selectedDepartment
+
+                ||
+
+                card.dataset.department ===
+                selectedDepartment;
+
+
+            const matchesDesignation =
+
+                !selectedDesignation
+
+                ||
+
+                card.dataset.designation ===
+                selectedDesignation;
+
+
+            const visible =
+
+                matchesSearch &&
+
+                matchesDepartment &&
+
+                matchesDesignation;
+
+
+            card.hidden = !visible;
+
+
+            if (visible) {
+
+                visibleCount++;
+
+            }
+
+        });
+
+
+        resultsCount.textContent =
+
+            visibleCount + " of " + cards.length + " members";
+
+
+        emptyState.hidden = visibleCount !== 0;
+
+    }
+
+
+    search.addEventListener("input", filterTeam);
+
+    department.addEventListener("change", filterTeam);
+
+    designation.addEventListener("change", filterTeam);
+
+
+    document.getElementById("resetTeamFilters")
+        .addEventListener("click", function () {
+
+            search.value = "";
+
+            department.value = "";
+
+            designation.value = "";
+
+            filterTeam();
+
+        });
+
+})();
+
+</script>
+
+{% endblock %}

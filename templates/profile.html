@@ -1,0 +1,479 @@
+{% extends "base.html" %}
+{% block title %}{{ employee[1] }} | EmpManage{% endblock %}
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1>
+            <h1>
+    {{ employee[1] }}
+
+    {% if is_manager %}
+        <span class="manager-badge">
+            <i class="fa-solid fa-user-tie"></i>
+            Manager
+        </span>
+    {% endif %}
+</h1>
+        </h1>
+       
+
+
+        <p>Employee ID {{ employee[0] }}</p>
+    </div>
+    <div class="header-actions">
+        <a class="primary-link" href="{{ url_for('update_employee') }}?id={{ employee[0] }}">Edit job details</a>
+        {% if personal %}
+        <a class="secondary-link" href="{{ url_for('update_personal') }}?id={{ employee[0] }}">Edit personal details</a>
+        {% else %}
+        <a class="secondary-link" href="{{ url_for('personal_details') }}">Add personal details</a>
+        {% endif %}
+    </div>
+</section>
+
+<section class="profile-grid">
+    <article class="dashboard-card">
+        <div class="card-heading"><h2>Job</h2></div>
+        <div class="kv"><span>Email</span><strong>{{ employee[2] }}</strong></div>
+        <div class="kv"><span>Salary</span><strong>{{ employee[3] | inr }}</strong></div>
+        <div class="kv"><span>Joined</span><strong>{{ employee[4] | pretty_date }}</strong></div>
+        <div class="kv">
+    <span>Department</span>
+    <strong>{{ employee[7] or "Not assigned" }}</strong>
+</div>
+
+<div class="kv">
+    <span>Designation</span>
+    <strong>{{ employee[8] or "Not assigned" }}</strong>
+</div>
+    </article>
+    <article class="dashboard-card">
+        <div class="card-heading"><h2>Personal</h2></div>
+        {% if personal %}
+        <div class="kv"><span>Phone</span><strong>{{ personal[0] }}</strong></div>
+        <div class="kv"><span>Date of birth</span><strong>{{ personal[1] | pretty_date }}</strong></div>
+        <div class="kv"><span>Gender</span><strong>{{ personal[2] }}</strong></div>
+        <div class="kv"><span>Address</span><strong>{{ personal[3] }}</strong></div>
+        {% if g.current_user.role == "admin" %}
+    <button type="button"
+            class="danger-btn"
+            onclick="openPasswordModal()">
+        Remove personal details
+    </button>
+{% endif %}
+        {% else %}
+        <p class="muted">No personal details yet.</p>
+        {% endif %}
+    </article>
+</section>
+{% if g.current_user.role == "admin"
+      and employee[5] == "ready_for_activation"
+      and employee[6] == "active"
+      and personal %}
+
+<section class="dashboard-card" style="margin-top: 18px;">
+
+    <div class="card-heading">
+        <h2>Activate Employee Account</h2>
+    </div>
+
+    <p class="muted">
+        Create login credentials for {{ employee[1] }}.
+    </p>
+
+    <form method="post"
+          action="{{ url_for('activate_employee', employee_id=employee[0]) }}"
+          onsubmit="return confirm('Activate this employee account?')">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <label>Employee email</label>
+
+        <input type="email"
+               value="{{ employee[2] }}"
+               readonly>
+
+        <label for="activation_username">Username</label>
+
+        <input type="text"
+               id="activation_username"
+               name="username"
+               value="employee{{ employee[0] }}"
+               minlength="3"
+               maxlength="50"
+               autocomplete="off"
+               required>
+
+        <label for="activation_password">Temporary password</label>
+
+        <input type="password"
+               id="activation_password"
+               name="password"
+               minlength="8"
+               maxlength="128"
+               autocomplete="new-password"
+               required>
+
+        <label>Role</label>
+
+        <input type="text"
+               value="Employee"
+               readonly>
+
+        <p class="muted">
+            The employee must change their temporary password
+            during their first login.
+        </p>
+
+        <button type="submit">
+            Create &amp; Activate Account
+        </button>
+
+    </form>
+
+</section>
+
+{% endif %}
+<section class="dashboard-card" style="margin-top: 18px;">
+
+    <div class="card-heading">
+        <h2>Employment Management</h2>
+
+        <span class="status-pill status-{{ employee[6] }}">
+            {{ employee[6] | title }}
+        </span>
+    </div>
+
+    {% if employee[6] != "offboarded" %}
+
+        <p class="muted">
+            Offboarding deactivates the employee's login
+            account while preserving their records.
+        </p>
+
+        {% if g.current_user.role in ("admin", "hr") %}
+
+        <form method="post"
+              action="{{ url_for('offboard_employee', employee_id=employee[0]) }}"
+              onsubmit="return confirm('Are you sure you want to offboard this employee? Their account access will be revoked.')">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <button type="submit" class="danger-btn">
+                Offboard Employee
+            </button>
+
+        </form>
+
+        {% endif %}
+
+    {% else %}
+
+        <p class="muted">
+            This employee has been offboarded and
+            their employee account access has been revoked.
+        </p>
+
+    {% endif %}
+
+</section>
+<section class="dashboard-card" style="margin-top: 18px;">
+
+    <div class="card-heading">
+        <h2>Employee Onboarding</h2>
+
+        <span class="status-pill status-{{ employee[5] }}">
+            {{ employee[5] | replace('_', ' ') | title }}
+        </span>
+    </div>
+
+    <div class="kv">
+        <span>Employee record</span>
+        <strong>Completed</strong>
+    </div>
+
+    <div class="kv">
+        <span>Personal details</span>
+        <strong>
+            {{ "Completed" if personal else "Pending" }}
+        </strong>
+    </div>
+
+    <div class="kv">
+        <span>Account activation request</span>
+        <strong>
+            {% if employee[5] in ("ready_for_activation", "completed") %}
+                Requested
+            {% else %}
+                Pending
+            {% endif %}
+        </strong>
+    </div>
+
+    <div class="kv">
+        <span>Account activation</span>
+        <strong>
+            {{ "Completed" if employee[5] == "completed" else "Pending" }}
+        </strong>
+    </div>
+
+    {% if employee[6] == "active" %}
+
+        {% if employee[5] == "in_progress" and personal %}
+
+            <form method="post"
+                  action="{{ url_for('request_activation', employee_id=employee[0]) }}"
+                  onsubmit="return confirm('Have you verified the employee details?')">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <button type="submit">
+                    Request Account Activation
+                </button>
+
+            </form>
+
+        {% elif employee[5] == "ready_for_activation" %}
+
+            <p class="muted">
+                Waiting for Admin to activate the employee account.
+            </p>
+
+        {% elif employee[5] == "completed" %}
+
+            <p class="muted">
+                Employee onboarding is completed.
+            </p>
+
+        {% else %}
+
+            <p class="muted">
+                Complete the employee details before requesting activation.
+            </p>
+
+        {% endif %}
+
+    {% else %}
+
+        <p class="muted">
+            Account activation is unavailable for this employment status.
+        </p>
+
+    {% endif %}
+
+</section>
+<section class="dashboard-card" style="margin-top: 18px;">
+    <div class="card-heading">
+        <h2>Projects</h2>
+      {% if g.current_user.role in ("admin", "manager") %}
+    <a href="{{ url_for('employee_projects') }}">Assign</a>
+{% endif %}
+    </div>
+    {% if assignments %}
+    <div class="table-wrap">
+        <table>
+            <tr>
+                <th>Project</th>
+                <th>Role</th>
+                <th>Assigned</th>
+                <th>Duration</th>
+                {% if g.current_user.role in ("admin", "manager") %}
+    <th>Action</th>
+{% endif %}
+            </tr>
+            {% for assignment in assignments %}
+            <tr>
+                <td>{{ assignment[1] }}</td>
+                <td>{{ assignment[3] }}</td>
+                <td>{{ assignment[2] | pretty_date }}</td>
+                <td>{{ assignment[4] | pretty_date }} – {{ assignment[5] | pretty_date }}</td>
+                {% if g.current_user.role in ("admin", "manager") %}
+<td>
+    <form method="post"
+          action="{{ url_for('unassign_project') }}"
+          onsubmit="return confirm('Remove this assignment?')">
+
+        <input type="hidden" name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <input type="hidden" name="employee_id"
+               value="{{ employee[0] }}">
+
+        <input type="hidden" name="pid"
+               value="{{ assignment[0] }}">
+
+        <button class="danger-btn" type="submit">
+            Unassign
+        </button>
+
+    </form>
+</td>
+{% endif %}
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+    {% else %}
+    <p class="muted">This employee is not assigned to a project.</p>
+    {% endif %}
+</section>
+
+{% if personal and g.current_user.role == "admin" %}
+<form id="deletePersonalForm" method="post" action="{{ url_for('delete_personal') }}" hidden>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="employee_id" value="{{ employee[0] }}">
+    <input type="hidden" name="admin_password" id="adminPassword">
+</form>
+<div id="passwordModal" class="modal-overlay">
+    <div class="password-modal">
+        <div class="modal-icon"><i class="fa-solid fa-shield-halved"></i></div>
+        <h2>Admin verification</h2>
+        <p>Enter the admin password to remove personal details for {{ employee[1] }}.</p>{% if is_manager %}
+    <span class="manager-badge">
+        <i class="fa-solid fa-user-tie"></i>
+        Manager
+    </span>
+{% endif %}
+        <input type="password" id="popupPassword" placeholder="Admin password">
+        <div class="modal-buttons">
+            <button type="button" class="cancel-btn" onclick="closePasswordModal()">Cancel</button>
+            <button type="button" class="confirm-btn" onclick="confirmPersonalDelete()">Remove</button>
+        </div>
+    </div>
+</div>
+{% endif %}
+<!-- REPORTING INFORMATION -->
+
+<section class="rp-card">
+
+    <h2>
+        <i class="fa-solid fa-sitemap"></i>
+        Reporting Information
+    </h2>
+
+    <div class="rp-heading">
+        Reporting Manager
+    </div>
+
+    {% for m in reporting_managers %}
+
+    <div class="rp-person">
+
+        <div class="rp-avatar">
+            <i class="fa-solid fa-user-tie"></i>
+        </div>
+
+        <div>
+
+            <a href="{{ url_for(
+                'employee_profile',
+                employee_id=m[0]
+            ) }}">
+
+                {{ m[1] }}
+
+            </a>
+
+            <p>
+                {{ m[3] or 'Not assigned' }}
+                |
+                {{ m[2] or 'Not assigned' }}
+            </p>
+
+            <small>Employee ID: {{ m[0] }}</small>
+
+        </div>
+
+    </div>
+
+    {% else %}
+
+        <p class="rp-empty">
+            No reporting manager assigned.
+        </p>
+
+    {% endfor %}
+
+
+    <!-- DIRECT REPORTS -->
+
+    <div class="rp-heading">
+
+        Direct Reports
+
+        <span class="rp-count">
+            {{ direct_reports|length }}
+        </span>
+
+    </div>
+
+    {% for r in direct_reports %}
+
+    <div class="rp-person">
+
+        <div class="rp-avatar">
+            <i class="fa-solid fa-user"></i>
+        </div>
+
+        <div>
+
+            <a href="{{ url_for(
+                'employee_profile',
+                employee_id=r[0]
+            ) }}">
+
+                {{ r[1] }}
+
+            </a>
+
+            <p>
+                {{ r[3] or 'Not assigned' }}
+                |
+                {{ r[2] or 'Not assigned' }}
+            </p>
+
+            <small>Employee ID: {{ r[0] }}</small>
+
+        </div>
+
+    </div>
+
+    {% else %}
+
+        <p class="rp-empty">
+            No active direct reports.
+        </p>
+
+    {% endfor %}
+
+</section>
+{% endblock %}
+{% block scripts %}
+{% if personal and g.current_user.role == "admin" %}
+<script>
+function openPasswordModal() {
+    document.getElementById("passwordModal").style.display = "flex";
+    document.getElementById("popupPassword").focus();
+}
+function closePasswordModal() {
+    document.getElementById("passwordModal").style.display = "none";
+    document.getElementById("popupPassword").value = "";
+}
+function confirmPersonalDelete() {
+    const password = document.getElementById("popupPassword").value;
+    if (!password) {
+        alert("Enter the admin password.");
+        return;
+    }
+    if (!confirm("Remove personal details for this employee?")) return;
+    document.getElementById("adminPassword").value = password;
+    document.getElementById("deletePersonalForm").submit();
+}
+</script>
+{% endif %}
+{% endblock %}

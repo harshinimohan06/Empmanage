@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}Search | EmpManage{% endblock %}
+
+{% block content %}
+
+<section class="page-header">
+
+    <h1>Search</h1>
+
+    <p>
+
+        {% if term %}
+
+        Results for "{{ term }}"
+
+        {% else %}
+
+        Search by name, email, ID, department,
+        designation or project.
+
+        {% endif %}
+
+    </p>
+
+</section>
+
+{% if term %}
+
+<!-- EMPLOYEE SEARCH RESULTS -->
+
+<h2 class="section-label">
+    Employees ({{ employees|length }})
+</h2>
+
+{% if employees %}
+
+<div class="table-wrap">
+
+    <table>
+
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Department</th>
+            <th>Designation</th>
+            <th>Salary</th>
+            <th>Joined</th>
+            <th>Employment Status</th>
+        </tr>
+
+        {% for emp in employees %}
+
+        <tr>
+
+            <td>{{ emp[0] }}</td>
+
+            <td>
+                <a href="{{ url_for('employee_profile', employee_id=emp[0]) }}">
+                    {{ emp[1] }}
+                </a>
+            </td>
+
+            <td>{{ emp[2] }}</td>
+
+            <td>
+                {{ emp[5] or "Not assigned" }}
+            </td>
+
+            <td>
+                {{ emp[6] or "Not assigned" }}
+            </td>
+
+            <td>{{ emp[3] | inr }}</td>
+
+            <td>{{ emp[4] | pretty_date }}</td>
+
+            <td>
+
+                <span class="status-pill status-{{ emp[7] }}">
+
+                    {{ emp[7] | title }}
+
+                </span>
+
+            </td>
+
+        </tr>
+
+        {% endfor %}
+
+    </table>
+
+</div>
+
+{% else %}
+
+<p class="empty-state">
+    No employees match this search.
+</p>
+
+{% endif %}
+
+
+<!-- PROJECT SEARCH RESULTS -->
+
+<h2 class="section-label">
+    Projects ({{ projects|length }})
+</h2>
+
+{% if projects %}
+
+<div class="table-wrap">
+
+    <table>
+
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Start</th>
+            <th>End</th>
+        </tr>
+
+        {% for project in projects %}
+
+        <tr>
+
+            <td>{{ project[0] }}</td>
+
+            <td>{{ project[1] }}</td>
+
+            <td>{{ project[2] | pretty_date }}</td>
+
+            <td>{{ project[3] | pretty_date }}</td>
+
+        </tr>
+
+        {% endfor %}
+
+    </table>
+
+</div>
+
+{% else %}
+
+<p class="empty-state">
+    No projects match this search.
+</p>
+
+{% endif %}
+
+{% endif %}
+
+{% endblock %}

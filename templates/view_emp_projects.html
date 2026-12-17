@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+{% block title %}Assignments | EmpManage{% endblock %}
+
+{% block content %}
+
+{% set can_manage = g.current_user.role in ("admin", "manager") %}
+
+<section class="page-header">
+    <div>
+        {% if selected_project %}
+            <h1>{{ selected_project[1] }} — Team members</h1>
+
+            <p>
+                {{ assignments|length }} employees assigned to this project.
+            </p>
+
+            <a href="{{ url_for('view_projects') }}">
+                &larr; Back to Projects
+            </a>
+        {% else %}
+            <h1>Assignments</h1>
+            <p>View employee project assignments.</p>
+        {% endif %}
+    </div>
+
+    {% if can_manage %}
+        <a class="primary-link"
+           href="{{ url_for('employee_projects') }}">
+            Assign project
+        </a>
+    {% endif %}
+</section>
+
+{% if assignments %}
+
+<div class="table-wrap">
+    <table>
+        <tr>
+            <th>Employee</th>
+            <th>Project</th>
+            <th>Assigned</th>
+            <th>Role</th>
+
+            {% if can_manage %}
+                <th>Action</th>
+            {% endif %}
+        </tr>
+
+        {% for assignment in assignments %}
+        <tr>
+            <td>
+                {% if g.current_user.role in ("admin", "hr") %}
+                    <a href="{{ url_for('employee_profile', employee_id=assignment[0]) }}">
+                        {{ assignment[1] }}
+                    </a>
+                {% else %}
+                    {{ assignment[1] }}
+                {% endif %}
+            </td>
+
+            <td>{{ assignment[3] }}</td>
+            <td>{{ assignment[4] | pretty_date }}</td>
+            <td>{{ assignment[5] }}</td>
+
+            {% if can_manage %}
+            <td>
+                <button type="button"
+                        class="danger-btn"
+                        data-employee-id="{{ assignment[0] }}"
+                        data-employee-name="{{ assignment[1] }}"
+                        data-project-id="{{ assignment[2] }}"
+                        data-project-name="{{ assignment[3] }}"
+                        data-role="{{ assignment[5] }}"
+                        onclick="openUnassignModal(this)">
+                    Unassign
+                </button>
+            </td>
+            {% endif %}
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+
+{% else %}
+
+<p class="empty-state">
+    {% if selected_project %}
+        No employees are assigned to this project yet.
+    {% else %}
+        No one is assigned to a project yet.
+    {% endif %}
+</p>
+
+{% endif %}
+
+
+{% if can_manage %}
+
+<div id="unassignModal" class="modal-overlay">
+    <div class="password-modal">
+
+        <div class="modal-icon">
+            <i class="fa-solid fa-user-minus"></i>
+        </div>
+
+        <h2>Confirm Unassignment</h2>
+
+        <p>
+            Are you sure you want to remove this employee
+            from the project?
+        </p>
+
+        <div class="unassign-details">
+            <p>
+                <strong>Employee:</strong>
+                <span id="modalEmployeeName"></span>
+            </p>
+
+            <p>
+                <strong>Project:</strong>
+                <span id="modalProjectName"></span>
+            </p>
+
+            <p>
+                <strong>Role:</strong>
+                <span id="modalRole"></span>
+            </p>
+        </div>
+
+        <form method="post"
+              action="{{ url_for('unassign_project') }}">
+
+            <input type="hidden" name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <input type="hidden" name="employee_id"
+                   id="unassignEmployeeId">
+
+            <input type="hidden" name="pid"
+                   id="unassignProjectId">
+
+            <div class="modal-buttons">
+
+                <button type="button" class="cancel-btn"
+                        onclick="closeUnassignModal()">
+                    Cancel
+                </button>
+
+                <button type="submit" class="confirm-btn">
+                    Confirm Unassignment
+                </button>
+
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endif %}
+
+{% endblock %}
+
+
+{% block scripts %}
+
+<script>
+    const currentUrl = new URL(window.location.href);
+
+const completedDraft =
+    currentUrl.searchParams.get("completed_draft");
+
+const currentUser = {{ g.current_user.user_id | tojson }};
+
+if (completedDraft === "assign" ||
+    completedDraft === "reassign") {
+
+    sessionStorage.removeItem(
+        "empmanage_draft_" + currentUser + "_" + completedDraft
+    );
+
+    currentUrl.searchParams.delete("completed_draft");
+
+    window.history.replaceState(
+        null, "", currentUrl.toString()
+    );
+}
+
+function openUnassignModal(button) {
+
+    document.getElementById("unassignEmployeeId").value =
+        button.dataset.employeeId;
+
+    document.getElementById("unassignProjectId").value =
+        button.dataset.projectId;
+
+    document.getElementById("modalEmployeeName").textContent =
+        button.dataset.employeeName;
+
+    document.getElementById("modalProjectName").textContent =
+        button.dataset.projectName;
+
+    document.getElementById("modalRole").textContent =
+        button.dataset.role;
+
+    document.getElementById("unassignModal").style.display =
+        "flex";
+}
+
+function closeUnassignModal() {
+    document.getElementById("unassignModal").style.display =
+        "none";
+}
+
+</script>
+
+{% endblock %}

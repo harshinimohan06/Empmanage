@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block title %}Employee Dashboard | EmpManage{% endblock %}
+
+{% block content %}
+
+<div class="welcome-section">
+
+    <div>
+
+        <h1>Welcome, {{ employee[1] | title }}!</h1>
+
+        <p>
+            Manage your work and stay connected
+            with your organization.
+        </p>
+
+    </div>
+
+    <div class="date-display">
+
+        <i class="fa-solid fa-calendar-days"></i>
+
+        {{ today }}
+
+    </div>
+
+</div>
+
+
+<section class="hr-stats-grid">
+
+    <div class="hr-stat-card">
+
+        <div class="hr-stat-icon">
+
+            <i class="fa-solid fa-id-card"></i>
+
+        </div>
+
+        <p>Employee ID</p>
+
+        <h2>{{ employee[0] }}</h2>
+
+    </div>
+
+
+    <div class="hr-stat-card">
+
+        <div class="hr-stat-icon hr-icon-blue">
+
+            <i class="fa-solid fa-building"></i>
+
+        </div>
+
+        <p>Department</p>
+
+        <h2>{{ employee[4] }}</h2>
+
+    </div>
+
+
+    <div class="hr-stat-card">
+
+        <div class="hr-stat-icon hr-icon-green">
+
+            <i class="fa-solid fa-briefcase"></i>
+
+        </div>
+
+        <p>Designation</p>
+
+        <h2>{{ employee[5] }}</h2>
+
+    </div>
+
+</section>
+
+
+<section class="dashboard-card">
+
+    <div class="card-heading">
+
+        <h2>Employment Overview</h2>
+
+    </div>
+
+    <div class="table-wrap">
+
+        <table>
+
+            <tr>
+                <th>Employee Name</th>
+                <td>{{ employee[1] }}</td>
+            </tr>
+
+            <tr>
+                <th>Email</th>
+                <td>{{ employee[2] }}</td>
+            </tr>
+
+            <tr>
+                <th>Joining Date</th>
+                <td>{{ employee[3] | pretty_date }}</td>
+            </tr>
+
+            <tr>
+                <th>Department</th>
+                <td>{{ employee[4] }}</td>
+            </tr>
+
+            <tr>
+                <th>Designation</th>
+                <td>{{ employee[5] }}</td>
+            </tr>
+
+            <tr>
+
+                <th>Employment Status</th>
+
+                <td>
+                    <span class="status-pill status-active">
+                        Active
+                    </span>
+                </td>
+
+            </tr>
+
+        </table>
+
+    </div>
+
+</section>
+
+{% endblock %}

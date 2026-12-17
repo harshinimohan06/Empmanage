@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+
+{% block title %}
+Manager Dashboard | EmpManage
+{% endblock %}
+
+{% block content %}
+
+
+<!-- WELCOME SECTION -->
+
+<section class="manager-welcome">
+
+    <div>
+
+        <p>MANAGER WORKSPACE</p>
+
+        <h1>Welcome, {{ manager[1] }}</h1>
+
+        <span>
+
+            Manage your team, projects and daily operations.
+
+        </span>
+
+        <div class="manager-welcome-details">
+
+            <span>
+
+                <i class="fa-solid fa-building"></i>
+
+                {{ manager[2] }}
+
+            </span>
+
+            <span>
+
+                <i class="fa-solid fa-user-tie"></i>
+
+                {{ manager[3] }}
+
+            </span>
+
+        </div>
+
+    </div>
+
+    <i class="fa-solid fa-users-gear manager-welcome-icon"></i>
+
+</section>
+
+
+<!-- DASHBOARD STATISTICS -->
+
+<div class="manager-dashboard-stats">
+
+    <div class="manager-role-stat">
+
+        <i class="fa-solid fa-users"></i>
+
+        <p>Team Members</p>
+
+        <h2>{{ manager_stats.team_members }}</h2>
+
+    </div>
+
+
+    <div class="manager-role-stat">
+
+        <i class="fa-solid fa-folder-open"></i>
+
+        <p>Managed Projects</p>
+
+        <h2>{{ manager_stats.projects }}</h2>
+
+    </div>
+
+
+    <div class="manager-role-stat manager-stat-green">
+
+        <i class="fa-solid fa-user-check"></i>
+
+        <p>Recorded Present Today</p>
+
+        <h2>
+
+            {{ manager_stats.present if current_date else '—' }}
+
+        </h2>
+
+    </div>
+
+
+    <div class="manager-role-stat manager-stat-yellow">
+
+        <i class="fa-solid fa-clock"></i>
+
+        <p>Not Recorded Today</p>
+
+        <h2>
+
+            {{ manager_stats.not_recorded if current_date else '—' }}
+
+        </h2>
+
+    </div>
+
+</div>
+
+
+<!-- MANAGED PROJECTS -->
+
+<section class="dashboard-card manager-role-card">
+
+    <h2>
+
+        <i class="fa-solid fa-folder-open"></i>
+
+        My Projects
+
+    </h2>
+
+    <p class="manager-role-description">
+
+        Projects assigned to you by the administrator.
+
+    </p>
+
+
+    <div class="manager-dashboard-projects">
+
+        {% for project in managed_projects[:6] %}
+
+        <div class="manager-project-item">
+
+            <div class="manager-project-icon">
+
+                <i class="fa-solid fa-folder-open"></i>
+
+            </div>
+
+            <div class="manager-project-info">
+
+                <h3>{{ project[1] }}</h3>
+
+                <p>Project ID: {{ project[0] }}</p>
+
+                <small>
+
+                    {{ project[2] | pretty_date }}
+
+                    —
+
+                    {{ project[3] | pretty_date }}
+
+                </small>
+
+            </div>
+
+
+            {% if current_date %}
+
+                {% if project[2] > current_date %}
+
+                    <span class="manager-project-upcoming">
+                        Upcoming
+                    </span>
+
+                {% elif project[3] < current_date %}
+
+                    <span class="manager-project-ended">
+                        Timeline Ended
+                    </span>
+
+                {% else %}
+
+                    <span class="manager-project-active">
+                        Ongoing
+                    </span>
+
+                {% endif %}
+
+            {% endif %}
+
+        </div>
+
+        {% else %}
+
+        <div class="manager-empty-state">
+
+            <i class="fa-solid fa-folder-open"></i>
+
+            <p>No projects assigned yet.</p>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+
+<!-- MY TEAM -->
+
+<section class="dashboard-card manager-role-card">
+
+    <h2>
+
+        <i class="fa-solid fa-users"></i>
+
+        My Team
+
+    </h2>
+
+    <p class="manager-role-description">
+
+        Overview of your reporting team and today's attendance.
+
+    </p>
+
+    <div class="manager-table-scroll">
+
+        <table class="manager-role-table">
+
+            <thead>
+
+                <tr>
+
+                    <th>Employee ID</th>
+
+                    <th>Name</th>
+
+                    <th>Department</th>
+
+                    <th>Designation</th>
+
+                    <th>Attendance</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for member in team_members[:10] %}
+
+                <tr>
+
+                    <td>{{ member[0] }}</td>
+
+                    <td>{{ member[1] }}</td>
+
+                    <td>{{ member[2] }}</td>
+
+                    <td>{{ member[4] }}</td>
+
+                    <td>
+
+                        <span class="manager-attendance-status
+                                     manager-status-{{ member[3] }}">
+
+                            {{ member[3]
+                               | replace('_', ' ')
+                               | title }}
+
+                        </span>
+
+                    </td>
+
+                </tr>
+
+                {% else %}
+
+                <tr>
+
+                    <td colspan="5"
+                        class="manager-empty-state">
+
+                        No team members assigned yet.
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+{% endblock %}

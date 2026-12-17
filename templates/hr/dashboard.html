@@ -1,0 +1,549 @@
+{% extends "base.html" %}
+
+{% block title %}HR Dashboard | EmpManage{% endblock %}
+
+{% block content %}
+
+<div class="hr-dashboard">
+
+    <!-- DASHBOARD HEADER -->
+
+    <div class="welcome-section">
+        <div>
+            <h1>HR Dashboard</h1>
+            <p>Manage your workforce and monitor employee insights.</p>
+        </div>
+
+        <div class="date-display">
+            <i class="fa-solid fa-calendar-days"></i>
+            {{ today }}
+        </div>
+    </div>
+
+
+    <!-- STATISTICS -->
+
+    <section class="hr-stats-grid">
+
+        <a href="{{ url_for('view_employees') }}"
+           class="hr-stat-card">
+
+            <div class="hr-stat-icon">
+                <i class="fa-solid fa-users"></i>
+            </div>
+
+            <p>Active Employees</p>
+            <h2>{{ stats.employees }}</h2>
+
+        </a>
+
+        <div class="hr-stat-card">
+
+            <div class="hr-stat-icon hr-icon-green">
+                <i class="fa-solid fa-wallet"></i>
+            </div>
+
+            <p>Total Salary</p>
+            <h2>{{ stats.payroll | inr }}</h2>
+
+        </div>
+
+        <a href="{{ url_for('departments') }}"
+           class="hr-stat-card">
+
+            <div class="hr-stat-icon hr-icon-blue">
+                <i class="fa-solid fa-building"></i>
+            </div>
+
+            <p>Active Departments</p>
+            <h2>{{ analytics.active_departments }}</h2>
+
+        </a>
+
+        <div class="hr-stat-card">
+
+            <div class="hr-stat-icon">
+                <i class="fa-solid fa-user-tag"></i>
+            </div>
+
+            <p>Without Department</p>
+            <h2>{{ analytics.unassigned }}</h2>
+
+        </div>
+
+        <div class="hr-stat-card">
+
+            <div class="hr-stat-icon">
+                <i class="fa-solid fa-user-clock"></i>
+            </div>
+
+            <p>Without Project</p>
+            <h2>{{ stats.unassigned | length }}</h2>
+
+        </div>
+
+        <div class="hr-stat-card">
+
+            <div class="hr-stat-icon hr-icon-red">
+                <i class="fa-solid fa-id-card"></i>
+            </div>
+
+            <p>Incomplete Profiles</p>
+            <h2>{{ stats.missing_personal | length }}</h2>
+
+        </div>
+
+    </section>
+
+
+    <!-- QUICK ACTIONS AND RECENT JOINERS -->
+
+    <section class="hr-two-column">
+
+        <article class="dashboard-card">
+
+            <div class="card-heading">
+                <h2>Quick Actions</h2>
+            </div>
+
+            <div class="action-grid">
+
+                <a href="{{ url_for('add_employee') }}"
+                   class="action-item">
+
+                    <i class="fa-solid fa-user-plus"></i>
+                    Add Employee
+
+                </a>
+
+                <a href="{{ url_for('view_employees') }}"
+                   class="action-item">
+
+                    <i class="fa-solid fa-users"></i>
+                    Employee Directory
+
+                </a>
+
+                <a href="{{ url_for('personal_details') }}"
+                   class="action-item">
+
+                    <i class="fa-solid fa-id-card"></i>
+                    Add Personal Details
+
+                </a>
+
+                <a href="{{ url_for('update_employee') }}"
+                   class="action-item">
+
+                    <i class="fa-solid fa-user-pen"></i>
+                    Update Employee
+
+                </a>
+
+            </div>
+
+        </article>
+
+
+        <article class="dashboard-card">
+
+            <div class="card-heading">
+
+                <h2>Recent Joiners</h2>
+
+                <a href="{{ url_for('view_employees') }}">
+                    View all
+                </a>
+
+            </div>
+
+            <ul class="plain-list">
+
+                {% for employee in stats.recent %}
+
+                <li>
+
+                    <a href="{{ url_for('employee_profile', employee_id=employee[0]) }}">
+                        {{ employee[1] }}
+                    </a>
+
+                    <span>
+                        {{ employee[2] | pretty_date }}
+                    </span>
+
+                </li>
+
+                {% else %}
+
+                <li>No employees found.</li>
+
+                {% endfor %}
+
+            </ul>
+
+        </article>
+
+    </section>
+
+
+    <!-- WORKFORCE ANALYTICS -->
+
+    <div class="hr-section-heading">
+
+        <h2>Workforce Analytics</h2>
+
+        <p>Monitor employee distribution and salary expenditure.</p>
+
+    </div>
+
+    {% set colors = [
+        '#ef6508',
+        '#2563eb',
+        '#16a34a',
+        '#7c3aed',
+        '#0891b2',
+        '#eab308',
+        '#db2777'
+    ] %}
+
+    <section class="hr-two-column">
+
+        <!-- DOUGHNUT CHART -->
+
+        <article class="dashboard-card">
+
+            <div class="card-heading">
+                <h2>Workforce Distribution</h2>
+            </div>
+
+            <div class="hr-donut-container">
+
+                <svg viewBox="0 0 200 200"
+                     class="hr-donut"
+                     role="img"
+                     aria-label="Active workforce distribution by department">
+
+                    <circle cx="100"
+                            cy="100"
+                            r="75"
+                            fill="none"
+                            stroke="#e2e8f0"
+                            stroke-width="25">
+                    </circle>
+
+                    {% set chart = namespace(offset=0) %}
+
+                    {% if analytics.total_employees > 0 %}
+
+                        {% for dept in analytics.workforce if dept[1] > 0 %}
+
+                            {% set percent = dept[1] / analytics.total_employees * 100 %}
+
+                            {% set color = '#10232b' if dept[0] == 'Not assigned' else colors[loop.index0 % (colors | length)] %}
+
+                            <circle cx="100"
+                                    cy="100"
+                                    r="75"
+                                    fill="none"
+                                    stroke="{{ color }}"
+                                    stroke-width="25"
+                                    pathLength="100"
+                                    stroke-dasharray="{{ percent }} {{ 100 - percent }}"
+                                    stroke-dashoffset="{{ -chart.offset }}"
+                                    transform="rotate(-90 100 100)">
+                            </circle>
+
+                            {% set chart.offset = chart.offset + percent %}
+
+                        {% endfor %}
+
+                    {% endif %}
+
+                    <text x="100"
+                          y="98"
+                          text-anchor="middle"
+                          class="hr-donut-number">
+                        {{ analytics.total_employees }}
+                    </text>
+
+                    <text x="100"
+                          y="118"
+                          text-anchor="middle"
+                          class="hr-donut-label">
+                        Employees
+                    </text>
+
+                </svg>
+
+            </div>
+
+
+            <!-- CHART LEGEND -->
+
+            <div class="hr-chart-legend">
+
+                {% for dept in analytics.workforce if dept[1] > 0 %}
+
+                {% set color = '#10232b' if dept[0] == 'Not assigned' else colors[loop.index0 % (colors | length)] %}
+
+                <div class="hr-legend-row">
+
+                    <span class="hr-legend-dot"
+                          style="background: {{ color }}">
+                    </span>
+
+                    <span class="hr-legend-name">
+                        {{ dept[0] }}
+                    </span>
+
+                    <strong>{{ dept[1] }}</strong>
+
+                    <span class="hr-legend-percent">
+
+                        {{ (dept[1] / analytics.total_employees * 100) | round(1) }}%
+
+                    </span>
+
+                </div>
+
+                {% else %}
+
+                <p class="muted">
+                    No active employees available.
+                </p>
+
+                {% endfor %}
+
+            </div>
+
+        </article>
+
+
+        <!-- SALARY DISTRIBUTION -->
+
+        <article class="dashboard-card">
+
+            <div class="card-heading">
+                <h2>Salary Distribution</h2>
+            </div>
+
+            <div class="hr-salary-summary">
+
+                <p>Total Salary</p>
+
+                <h2>{{ analytics.total_salary | inr }}</h2>
+
+                <small>Active employees</small>
+
+            </div>
+
+            {% for dept in analytics.workforce if dept[1] > 0 %}
+
+            {% set percent = (dept[2] / analytics.total_salary * 100) if analytics.total_salary > 0 else 0 %}
+
+            {% set color = '#10232b' if dept[0] == 'Not assigned' else colors[loop.index0 % (colors | length)] %}
+
+            <div class="hr-salary-row">
+
+                <div class="hr-salary-label">
+
+                    <span>{{ dept[0] }}</span>
+
+                    <strong>{{ dept[2] | inr }}</strong>
+
+                </div>
+
+                <div class="hr-salary-track">
+
+                    <div class="hr-salary-fill"
+                         style="width: {{ percent | round(1) }}%;
+                                background: {{ color }};">
+                    </div>
+
+                </div>
+
+                <small>
+                    {{ percent | round(1) }}% of total salary
+                </small>
+
+            </div>
+
+            {% else %}
+
+            <p class="muted">
+                No salary distribution available.
+            </p>
+
+            {% endfor %}
+
+        </article>
+
+    </section>
+
+
+    <!-- EMPLOYEES NEEDING ATTENTION -->
+
+    <div class="hr-section-heading">
+
+        <h2>Needs Attention</h2>
+
+        <p>Employee records that require HR action.</p>
+
+    </div>
+
+    <section class="hr-two-column">
+
+        <article class="dashboard-card">
+
+            <div class="card-heading">
+
+                <h2>Incomplete Employee Profiles</h2>
+
+                <span class="hr-count">
+                    {{ stats.missing_personal | length }}
+                </span>
+
+            </div>
+
+            <ul class="plain-list">
+
+                {% for employee in stats.missing_personal %}
+
+                <li>
+
+                    <a href="{{ url_for('employee_profile', employee_id=employee[0]) }}">
+
+                        {{ employee[1] }}
+
+                    </a>
+
+                </li>
+
+                {% else %}
+
+                <li>All employee profiles are complete.</li>
+
+                {% endfor %}
+
+            </ul>
+
+        </article>
+
+
+        <article class="dashboard-card">
+
+            <div class="card-heading">
+
+                <h2>Employees Without Project</h2>
+
+                <span class="hr-count">
+                    {{ stats.unassigned | length }}
+                </span>
+
+            </div>
+
+            <ul class="plain-list">
+
+                {% for employee in stats.unassigned %}
+
+                <li>
+
+                    <a href="{{ url_for('employee_profile', employee_id=employee[0]) }}">
+
+                        {{ employee[1] }}
+
+                    </a>
+
+                </li>
+
+                {% else %}
+
+                <li>All employees have project assignments.</li>
+
+                {% endfor %}
+
+            </ul>
+
+        </article>
+
+    </section>
+
+
+    <!-- EXPANDABLE DEPARTMENT REPORT -->
+
+    <details class="dashboard-card hr-department-report">
+
+        <summary>
+
+            <span>
+                <i class="fa-solid fa-table-list"></i>
+                Department-wise Salary Report
+            </span>
+
+            <i class="fa-solid fa-chevron-down hr-report-arrow"></i>
+
+        </summary>
+
+        <div class="table-wrap">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+
+                        <th>Department</th>
+                        <th>Active Employees</th>
+                        <th>Total Salary</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for dept in analytics.workforce %}
+
+                    <tr>
+
+                        <td>{{ dept[0] }}</td>
+                        <td>{{ dept[1] }}</td>
+                        <td>{{ dept[2] | inr }}</td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+                <tfoot>
+
+                    <tr>
+
+                        <td><strong>Total</strong></td>
+
+                        <td>
+                            <strong>
+                                {{ analytics.total_employees }}
+                            </strong>
+                        </td>
+
+                        <td>
+                            <strong>
+                                {{ analytics.total_salary | inr }}
+                            </strong>
+                        </td>
+
+                    </tr>
+
+                </tfoot>
+
+            </table>
+
+        </div>
+
+    </details>
+
+</div>
+
+{% endblock %}

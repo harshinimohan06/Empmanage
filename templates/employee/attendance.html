@@ -1,0 +1,708 @@
+{% extends "base.html" %}
+
+{% block title %}My Attendance | EmpManage{% endblock %}
+
+{% block content %}
+
+<section class="page-header">
+
+    <div>
+        <h1>My Attendance</h1>
+        <p>
+            Track your daily attendance and working hours.
+        </p>
+    </div>
+
+</section>
+
+
+<div class="employee-attendance-grid">
+
+    <!-- TODAY'S ATTENDANCE -->
+
+    <section class="dashboard-card attendance-clock-card">
+
+        <h2>
+            <i class="fa-solid fa-clock"></i>
+            Today's Attendance
+        </h2>
+
+        <div class="attendance-clock">
+
+            <p>{{ current_date.strftime('%A, %d %B %Y') }}</p>
+
+            <h1>{{ policy[7] }}</h1>
+
+            <small>{{ policy[5] }}</small>
+
+        </div>
+
+
+        <div class="attendance-current-status">
+
+            {% if today_leave %}
+
+    <span class="attendance-pill"
+          style="background:#dbeafe; color:#1d4ed8;">
+        On Leave
+    </span>
+
+{% elif not attendance %}
+
+                <span class="attendance-pill attendance-pending">
+                    Not Checked In
+                </span>
+
+            {% elif attendance[0] and attendance[1] %}
+
+                <span class="attendance-pill attendance-complete">
+                    Checked Out
+                </span>
+
+            {% elif attendance[0] %}
+
+                <span class="attendance-pill attendance-present">
+                    Checked In
+                </span>
+
+            {% else %}
+
+                <span class="attendance-pill attendance-pending">
+                    {{ attendance[2] | replace('_', ' ') | title }}
+                </span>
+
+            {% endif %}
+
+        </div>
+
+
+        <form method="POST"
+              id="employeeAttendanceForm"
+              action="{{ url_for('employee_attendance') }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <div class="attendance-action-buttons">
+
+            <button type="submit"
+        name="action"
+        value="check_in"
+        class="attendance-check-in"
+        {% if attendance or today_leave %}disabled{% endif %}>
+
+    {% if today_leave %}
+
+        <i class="fa-solid fa-calendar-minus"></i>
+        On Leave
+
+    {% else %}
+
+        <i class="fa-solid fa-right-to-bracket"></i>
+        Check In
+
+    {% endif %}
+
+</button>
+
+                <button type="submit"
+                        name="action"
+                        value="check_out"
+                        class="attendance-check-out"
+
+                        {% if not attendance
+                              or not attendance[0]
+                              or attendance[1]
+                              or attendance[2] != 'present' %}
+                            disabled
+                        {% endif %}>
+
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    Check Out
+
+                </button>
+
+            </div>
+
+        </form>
+
+{% if today_leave %}
+
+    <div style="background:#eff6ff;
+                color:#1d4ed8;
+                padding:12px 16px;
+                border-radius:8px;
+                margin-top:15px;
+                font-size:14px;">
+
+        <i class="fa-solid fa-circle-info"></i>
+
+        You have approved {{ today_leave }} for today.
+
+    </div>
+
+{% endif %}
+        {% if attendance and attendance[4] %}
+
+        <div class="attendance-late-note">
+
+            <i class="fa-solid fa-triangle-exclamation"></i>
+
+            Your check-in is beyond the allowed grace period.
+
+        </div>
+
+        {% endif %}
+
+    </section>
+
+
+    <!-- ATTENDANCE POLICY -->
+
+    <section class="dashboard-card attendance-policy-card">
+
+        <h2>
+
+            <i class="fa-solid fa-calendar-days"></i>
+
+            Attendance Policy
+
+        </h2>
+
+        <div class="attendance-policy-row">
+
+            <span>Office Start</span>
+
+            <strong>
+                {{ policy[0].strftime('%I:%M %p') }}
+            </strong>
+
+        </div>
+
+        <div class="attendance-policy-row">
+
+            <span>Office End</span>
+
+            <strong>
+                {{ policy[1].strftime('%I:%M %p') }}
+            </strong>
+
+        </div>
+
+        <div class="attendance-policy-row">
+
+            <span>Grace Period</span>
+
+            <strong>{{ policy[2] }} minutes</strong>
+
+        </div>
+
+        <div class="attendance-policy-row">
+
+            <span>Full Day</span>
+
+            <strong>
+                {{ policy[3] // 60 }}h
+                {{ policy[3] % 60 }}m
+            </strong>
+
+        </div>
+
+        <div class="attendance-policy-row">
+
+            <span>Half Day</span>
+
+            <strong>
+                {{ policy[4] // 60 }}h
+                {{ policy[4] % 60 }}m
+            </strong>
+
+        </div>
+
+        <p class="attendance-policy-note">
+
+            <i class="fa-solid fa-circle-info"></i>
+
+            Attendance policies are managed by HR.
+
+        </p>
+
+    </section>
+
+</div>
+
+
+<!-- TODAY'S STATISTICS -->
+
+<section class="employee-attendance-stats">
+
+    <div class="hr-stat-card">
+
+        <div class="hr-stat-icon hr-icon-green">
+
+            <i class="fa-solid fa-right-to-bracket"></i>
+
+        </div>
+
+        <p>Check-in Time</p>
+
+        <h2>
+            {{ attendance[0] if attendance and attendance[0]
+               else '--:--' }}
+        </h2>
+
+    </div>
+
+
+    <div class="hr-stat-card">
+
+        <div class="hr-stat-icon">
+
+            <i class="fa-solid fa-right-from-bracket"></i>
+
+        </div>
+
+        <p>Check-out Time</p>
+
+        <h2>
+            {{ attendance[1] if attendance and attendance[1]
+               else '--:--' }}
+        </h2>
+
+    </div>
+
+
+    <div class="hr-stat-card">
+
+        <div class="hr-stat-icon hr-icon-blue">
+
+            <i class="fa-solid fa-hourglass-half"></i>
+
+        </div>
+
+        <p>Working Duration</p>
+
+        <h2>{{ working_duration }}</h2>
+
+    </div>
+
+</section>
+<!-- MONTHLY ATTENDANCE -->
+
+<section class="monthly-attendance-section"
+         id="monthlyAttendanceSection">
+
+    <div class="monthly-attendance-heading">
+
+        <h2>Monthly Overview</h2>
+
+        <p>Track your attendance throughout the month.</p>
+
+    </div>
+
+
+    <!-- MONTHLY STATISTICS -->
+
+    <div class="monthly-attendance-stats">
+
+        <div class="monthly-stat monthly-stat-present">
+
+            <i class="fa-solid fa-circle-check"></i>
+
+            <p>Present</p>
+
+            <h2>{{ monthly_stats.present }}</h2>
+
+        </div>
+
+        <div class="monthly-stat monthly-stat-absent">
+
+            <i class="fa-solid fa-circle-xmark"></i>
+
+            <p>Absent</p>
+
+            <h2>{{ monthly_stats.absent }}</h2>
+
+        </div>
+
+        <div class="monthly-stat monthly-stat-half-day">
+
+            <i class="fa-solid fa-clock"></i>
+
+            <p>Half Day</p>
+
+            <h2>{{ monthly_stats.half_day }}</h2>
+
+        </div>
+
+        <div class="monthly-stat monthly-stat-leave">
+
+            <i class="fa-solid fa-calendar-minus"></i>
+
+            <p>On Leave</p>
+
+            <h2>{{ monthly_stats.on_leave }}</h2>
+
+        </div>
+
+    </div>
+
+
+    <!-- ATTENDANCE CALENDAR -->
+
+    <section class="dashboard-card attendance-calendar-card">
+
+        <div class="attendance-calendar-header">
+
+            <div>
+
+                <h2>Attendance Calendar</h2>
+
+                <p>Daily attendance records</p>
+
+            </div>
+
+            <div class="calendar-navigation">
+
+                {% if previous_month %}
+
+                <a href="{{ url_for(
+                    'employee_attendance',
+                    month=previous_month
+                ) }}"
+                   class="calendar-nav-btn"
+                   aria-label="Previous month">
+
+                    <i class="fa-solid fa-chevron-left"></i>
+
+                </a>
+
+                {% endif %}
+
+                <h3>{{ month_title }}</h3>
+
+                {% if can_go_next %}
+
+                <a href="{{ url_for(
+                    'employee_attendance',
+                    month=next_month
+                ) }}"
+                   class="calendar-nav-btn"
+                   aria-label="Next month">
+
+                    <i class="fa-solid fa-chevron-right"></i>
+
+                </a>
+
+                {% else %}
+
+                <span class="calendar-nav-btn calendar-disabled">
+
+                    <i class="fa-solid fa-chevron-right"></i>
+
+                </span>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+
+        <div class="calendar-scroll">
+
+            <div class="attendance-calendar-grid">
+
+                <!-- WEEKDAY HEADINGS -->
+
+                {% for weekday in [
+                    'Mon', 'Tue', 'Wed', 'Thu',
+                    'Fri', 'Sat', 'Sun'
+                ] %}
+
+                <div class="calendar-weekday">
+
+                    {{ weekday }}
+
+                </div>
+
+                {% endfor %}
+
+
+                <!-- CALENDAR DATES -->
+
+                {% for week in calendar_weeks %}
+
+                    {% for day in week %}
+
+                        {% if day %}
+
+                        <div class="calendar-day
+                                    calendar-{{ day.status }}
+                                    {% if day.is_today %}
+                                        calendar-today
+                                    {% endif %}">
+
+                            <div class="calendar-day-header">
+
+                                <span class="calendar-date">
+
+                                    {{ day.day }}
+
+                                </span>
+
+                                {% if day.is_today %}
+
+                                <span class="calendar-today-label">
+                                    Today
+                                </span>
+
+                                {% endif %}
+
+                            </div>
+
+
+                            {% if day.status == 'present' %}
+
+                                {% if day.check_in and not day.check_out %}
+
+                                <span class="calendar-status">
+                                    Open Check-in
+                                </span>
+
+                                {% else %}
+
+                                <span class="calendar-status">
+                                    Present
+                                </span>
+
+                                {% endif %}
+
+                            {% elif day.status == 'future' %}
+
+                                <span class="calendar-status">
+                                    Upcoming
+                                </span>
+
+                            {% elif day.status == 'not_joined' %}
+
+                                <span class="calendar-status">
+                                    Not Joined
+                                </span>
+
+                            {% else %}
+
+                                <span class="calendar-status">
+
+                                    {{ day.status
+                                       | replace('_', ' ')
+                                       | title }}
+
+                                </span>
+
+                            {% endif %}
+
+
+                            {% if day.check_in %}
+
+                            <small class="calendar-time">
+
+                                In: {{ day.check_in }}
+
+                            </small>
+
+                            {% endif %}
+
+
+                            {% if day.check_out %}
+
+                            <small class="calendar-time">
+
+                                Out: {{ day.check_out }}
+
+                            </small>
+
+                            {% endif %}
+
+                        </div>
+
+                        {% else %}
+
+                        <div class="calendar-empty"></div>
+
+                        {% endif %}
+
+                    {% endfor %}
+
+                {% endfor %}
+
+            </div>
+
+        </div>
+
+
+        <!-- CALENDAR LEGEND -->
+
+        <div class="attendance-calendar-legend">
+
+            <span>
+                <i class="legend-present"></i>
+                Present
+            </span>
+
+            <span>
+                <i class="legend-absent"></i>
+                Absent
+            </span>
+
+            <span>
+                <i class="legend-half-day"></i>
+                Half Day
+            </span>
+
+            <span>
+                <i class="legend-leave"></i>
+                On Leave
+            </span>
+
+            <span>
+                <i class="legend-holiday"></i>
+                Holiday
+            </span>
+
+            <span>
+                <i class="legend-weekend"></i>
+                Weekend
+            </span>
+
+            <span>
+                <i class="legend-not-recorded"></i>
+                Not Recorded
+            </span>
+
+        </div>
+
+        <p class="calendar-info-note">
+
+            <i class="fa-solid fa-circle-info"></i>
+
+            Attendance records are synchronized with
+            the HR workspace.
+
+        </p>
+
+    </section>
+
+</section>
+{% endblock %}
+{% block scripts %}
+
+<script>
+
+let calendarLoading = false;
+
+document.addEventListener("click", async function(event) {
+
+    const link = event.target.closest(
+        ".calendar-navigation a.calendar-nav-btn"
+    );
+
+    if (!link) return;
+
+    // Prevent normal page navigation
+    event.preventDefault();
+
+    if (calendarLoading) return;
+
+    const calendarSection = document.getElementById(
+        "monthlyAttendanceSection"
+    );
+
+    calendarLoading = true;
+
+    calendarSection.classList.add("calendar-loading");
+    calendarSection.setAttribute("aria-busy", "true");
+
+    try {
+
+        const response = await fetch(link.href, {
+
+            method: "GET",
+
+            credentials: "same-origin"
+
+        });
+
+        if (!response.ok) {
+
+            throw new Error("Unable to load attendance.");
+
+        }
+
+        // Handle expired login sessions
+        if (
+            response.redirected &&
+            new URL(response.url).pathname !==
+            new URL(link.href).pathname
+        ) {
+
+            window.location.href = response.url;
+            return;
+
+        }
+
+        const html = await response.text();
+
+        const parser = new DOMParser();
+
+        const newPage = parser.parseFromString(
+            html,
+            "text/html"
+        );
+
+        const updatedCalendar = newPage.getElementById(
+            "monthlyAttendanceSection"
+        );
+
+        if (!updatedCalendar) {
+
+            throw new Error("Calendar section not found.");
+
+        }
+
+        // Replace only the monthly attendance section
+
+        calendarSection.replaceWith(updatedCalendar);
+
+        // Update URL without refreshing the page
+
+        window.history.replaceState(
+            null,
+            "",
+            response.url
+        );
+
+    } catch (error) {
+
+        console.error(error);
+
+        alert("Unable to load the month. Please try again.");
+
+    } finally {
+
+        calendarLoading = false;
+
+        calendarSection.classList.remove("calendar-loading");
+
+        calendarSection.removeAttribute("aria-busy");
+
+    }
+
+});
+
+</script>
+
+
+
+{% endblock %}

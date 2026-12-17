@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+
+{% block title %}Departments | EmpManage{% endblock %}
+
+{% block content %}
+
+<section class="page-header">
+    <div>
+        <h1>Departments</h1>
+        <p>Manage organizational departments</p>
+    </div>
+</section>
+
+<form class="page-card"
+      method="post"
+      action="{{ url_for('departments') }}">
+
+    <input type="hidden"
+           name="csrf_token"
+           value="{{ csrf_token() }}">
+
+    <h2>Add Department</h2>
+
+    <label for="department_name">
+        Department Name
+    </label>
+
+    <input type="text"
+           id="department_name"
+           name="department_name"
+           placeholder="Enter department name"
+           maxlength="100"
+           required>
+
+    <label for="description">
+        Description
+    </label>
+
+    <textarea id="description"
+              name="description"
+              placeholder="Enter department description"
+              rows="3"></textarea>
+
+    <button type="submit">
+        Add Department
+    </button>
+
+</form>
+
+<section class="dashboard-card" style="margin-top: 18px;">
+
+    <div class="card-heading">
+        <h2>Department Directory</h2>
+        <span>{{ departments|length }} records</span>
+    </div>
+
+    {% if departments %}
+
+    <div class="table-wrap">
+        <table>
+            <tr>
+                <th>ID</th>
+                <th>Department Name</th>
+                <th>Description</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+
+            {% for dept in departments %}
+
+            <tr>
+                <td>{{ dept[0] }}</td>
+                <td>{{ dept[1] }}</td>
+                <td>{{ dept[2] or "—" }}</td>
+
+                <td>
+                    <span class="status-pill {{ 'status-active' if dept[3] else 'status-inactive' }}">
+                        {{ "Active" if dept[3] else "Inactive" }}
+                    </span>
+                </td>
+                <td>
+    <div class="department-actions">
+
+        <button type="button"
+                class="dept-edit-btn"
+                data-id="{{ dept[0] }}"
+                data-name="{{ dept[1] }}"
+                data-description="{{ dept[2] or '' }}"
+                onclick="openDepartmentModal(this)">
+            <i class="fa-solid fa-pen"></i>
+            Edit
+        </button>
+
+        <form method="post"
+              action="{{ url_for('department_status', department_id=dept[0]) }}"
+              onsubmit="return confirm('Are you sure you want to change this department status?')">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <input type="hidden"
+                   name="action"
+                   value="{{ 'deactivate' if dept[3] else 'activate' }}">
+
+            <button type="submit"
+                    class="{{ 'dept-deactivate-btn' if dept[3] else 'dept-reactivate-btn' }}">
+
+                {{ "Deactivate" if dept[3] else "Reactivate" }}
+
+            </button>
+
+        </form>
+
+    </div>
+</td>
+            </tr>
+
+            {% endfor %}
+        </table>
+    </div>
+
+    {% else %}
+
+    <p class="empty-state">
+        No departments available.
+    </p>
+
+    {% endif %}
+
+</section>
+
+<dialog id="departmentModal" class="department-modal">
+
+    <div class="card-heading">
+        <h2>Edit Department</h2>
+
+        <button type="button"
+                class="modal-close"
+                onclick="closeDepartmentModal()">
+            &times;
+        </button>
+    </div>
+
+    <form method="post" id="editDepartmentForm">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <label for="edit_department_name">
+            Department Name
+        </label>
+
+        <input type="text"
+               id="edit_department_name"
+               name="department_name"
+               maxlength="100"
+               required>
+
+        <label for="edit_description">
+            Description
+        </label>
+
+        <textarea id="edit_description"
+                  name="description"
+                  rows="4"></textarea>
+
+        <div class="department-modal-actions">
+
+            <button type="button"
+                    class="dept-cancel-btn"
+                    onclick="closeDepartmentModal()">
+                Cancel
+            </button>
+
+            <button type="submit">
+                Save Changes
+            </button>
+
+        </div>
+
+    </form>
+
+</dialog>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script>
+
+function openDepartmentModal(button) {
+
+    const id = button.dataset.id;
+    const name = button.dataset.name;
+    const description = button.dataset.description;
+
+    document.getElementById("edit_department_name").value = name;
+
+    document.getElementById("edit_description").value = description;
+
+    const editUrl = "{{ url_for('edit_department', department_id=0) }}";
+
+    document.getElementById("editDepartmentForm").action =
+        editUrl.replace(/0$/, id);
+
+    document.getElementById("departmentModal").showModal();
+
+}
+
+function closeDepartmentModal() {
+
+    document.getElementById("departmentModal").close();
+
+}
+
+</script>
+
+{% endblock %}

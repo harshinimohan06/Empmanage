@@ -1,0 +1,214 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+Profile Photo | EmpManage
+{% endblock %}
+
+{% block content %}
+
+<style>
+
+.pp-container {
+    max-width: 550px;
+    margin: 30px auto;
+    padding: 30px;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    text-align: center;
+}
+
+.pp-avatar {
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    margin: 20px auto;
+    overflow: hidden;
+    background: #fff1e5;
+    color: #c2410c;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 45px;
+    font-weight: 600;
+}
+
+.pp-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.pp-role {
+    color: #64748b;
+    margin-bottom: 25px;
+}
+
+.pp-container form {
+    width: 100%;
+    max-width: none;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+    border: none;
+}
+
+.pp-upload {
+    width: 100%;
+    border: 1px dashed #cbd5e1;
+    padding: 15px;
+    border-radius: 8px;
+    box-sizing: border-box;
+}
+
+.pp-save {
+    width: 100%;
+    background: #b45309;
+    color: white;
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-top: 15px;
+}
+
+.pp-remove {
+    width: 100%;
+    background: white;
+    color: #dc2626;
+    border: 1px solid #fecaca;
+    padding: 12px;
+    border-radius: 8px;
+    margin-top: 10px;
+    cursor: pointer;
+}
+
+.pp-hint {
+    font-size: 12px;
+    color: #64748b;
+    margin: 12px 0;
+}
+
+</style>
+
+<div class="pp-container">
+
+    <h1>My Profile Photo</h1>
+
+    <div class="pp-avatar">
+
+        <img id="profilePreview"
+             src="{{ url_for('my_profile_photo_image') }}"
+             alt="Profile photo"
+             onerror="this.hidden=true; document.getElementById('profileInitial').hidden=false;">
+
+        <span id="profileInitial" hidden>
+            {{ profile_username[0]|upper }}
+        </span>
+
+    </div>
+
+    <h2>{{ profile_username }}</h2>
+
+    <p class="pp-role">
+        {{ profile_role|title }}
+    </p>
+
+    <form method="POST"
+          enctype="multipart/form-data"
+          action="{{ url_for('upload_profile_photo') }}">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <input type="file"
+               class="pp-upload"
+               name="profile_photo"
+               id="profilePhotoInput"
+               accept="image/jpeg,image/png"
+               required>
+
+        <p class="pp-hint">
+            JPG or PNG · Maximum size 2 MB
+        </p>
+
+        <button type="submit" class="pp-save">
+            <i class="fa-solid fa-camera"></i>
+            Save Profile Photo
+        </button>
+
+    </form>
+
+    <form method="POST"
+          action="{{ url_for('remove_profile_photo') }}"
+          onsubmit="return confirm('Remove your profile photo?');">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <button type="submit" class="pp-remove">
+            <i class="fa-solid fa-trash"></i>
+            Remove Photo
+        </button>
+
+    </form>
+
+</div>
+
+<script>
+
+const photoInput = document.getElementById(
+    "profilePhotoInput"
+);
+
+photoInput.addEventListener("change", function () {
+
+    const file = this.files[0];
+
+    if (!file) return;
+
+    if (!["image/jpeg", "image/png"].includes(file.type)) {
+
+        alert("Select a JPG or PNG image.");
+
+        this.value = "";
+
+        return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+
+        alert("Photo must be less than 2 MB.");
+
+        this.value = "";
+
+        return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = function (event) {
+
+        const preview = document.getElementById(
+            "profilePreview"
+        );
+
+        preview.hidden = false;
+
+        document.getElementById(
+            "profileInitial"
+        ).hidden = true;
+
+        preview.src = event.target.result;
+    };
+
+    reader.readAsDataURL(file);
+
+});
+
+</script>
+
+{% endblock %}

@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile | EmpManage{% endblock %}
+
+{% block content %}
+
+<section class="page-header">
+    <div>
+        <h1>My Profile</h1>
+        <p>View your personal and employment information.</p>
+    </div>
+</section>
+
+<section class="emp-profile-cover">
+
+    <div class="emp-profile-avatar">
+
+        {{ (employee[1] or 'E')[0] | upper }}
+
+    </div>
+
+    <div class="emp-profile-intro">
+
+        <h1>{{ employee[1] }}</h1>
+
+        <p>Employee ID: {{ employee[0] }}</p>
+
+        <p>
+            {{ employee[6] }} | {{ employee[5] }}
+        </p>
+
+        <span class="status-pill status-active">
+
+            <i class="fa-solid fa-circle-check"></i>
+
+            {{ employee[4] | title }} Employee
+
+        </span>
+
+    </div>
+
+</section>
+
+<div class="emp-profile-grid">
+
+    <!-- PERSONAL INFORMATION -->
+
+    <section class="dashboard-card">
+
+        <h2 class="emp-profile-heading">
+            <i class="fa-solid fa-user"></i>
+            Personal Information
+        </h2>
+
+        <div class="emp-profile-field">
+            <label>Full Name</label>
+            <p>{{ employee[1] }}</p>
+        </div>
+
+        <div class="emp-profile-field">
+            <label>Email Address</label>
+            <p>{{ employee[2] }}</p>
+        </div>
+
+        <div class="emp-profile-field">
+            <label>Phone Number</label>
+            <p>{{ employee[7] or 'Not provided' }}</p>
+        </div>
+
+        <div class="emp-profile-field">
+            <label>Date of Birth</label>
+            <p>{{ employee[8] | pretty_date }}</p>
+        </div>
+
+        <div class="emp-profile-field">
+            <label>Gender</label>
+            <p>{{ employee[9] or 'Not provided' }}</p>
+        </div>
+
+        <div class="emp-profile-field">
+            <label>Address</label>
+            <p>{{ employee[10] or 'Not provided' }}</p>
+        </div>
+
+    </section>
+
+
+    <!-- EMPLOYMENT INFORMATION -->
+
+    <section class="dashboard-card">
+
+        <h2 class="emp-profile-heading">
+            <i class="fa-solid fa-briefcase"></i>
+            Employment Information
+        </h2>
+
+        <div class="emp-profile-field">
+            <label>Employee ID</label>
+            <p>{{ employee[0] }}</p>
+        </div>
+
+        <div class="emp-profile-field">
+            <label>Department</label>
+            <p>{{ employee[5] }}</p>
+        </div>
+
+        <div class="emp-profile-field">
+            <label>Designation</label>
+            <p>{{ employee[6] }}</p>
+        </div>
+
+        <div class="emp-profile-field">
+            <label>Date of Joining</label>
+            <p>{{ employee[3] | pretty_date }}</p>
+        </div>
+
+        <div class="emp-profile-field">
+            <label>Employment Status</label>
+            <p>{{ employee[4] | title }}</p>
+        </div>
+
+    </section>
+
+</div>
+<div class="reporting-manager-section">
+
+    <h3>
+        <i class="fa-solid fa-sitemap"></i>
+        Reporting Manager
+    </h3>
+
+    {% for manager in reporting_managers %}
+
+    <div class="reporting-manager-card">
+
+        <div class="manager-avatar">
+            {{ manager[1][0] | upper }}
+        </div>
+
+        <div class="manager-information">
+
+            <h4>{{ manager[1] }}</h4>
+
+            <span class="reporting-badge">
+                Reporting Manager
+            </span>
+
+            <p>
+                <i class="fa-solid fa-briefcase"></i>
+                {{ manager[4] }}
+            </p>
+
+            <p>
+                <i class="fa-solid fa-building"></i>
+                {{ manager[3] }}
+            </p>
+
+            <p>
+                <i class="fa-solid fa-envelope"></i>
+                {{ manager[2] or 'Not available' }}
+            </p>
+
+            <p>
+                Employee ID: {{ manager[0] }}
+            </p>
+
+        </div>
+
+    </div>
+
+    {% else %}
+
+        <p class="manager-empty">
+            No reporting manager assigned.
+        </p>
+
+    {% endfor %}
+
+</div>
+
+<div class="emp-profile-note">
+
+    <i class="fa-solid fa-circle-info"></i>
+
+    Contact HR if any of your profile details
+    need to be updated.
+
+</div>
+
+{% endblock %}
